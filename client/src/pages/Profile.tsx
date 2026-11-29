@@ -249,13 +249,11 @@ export default function Profile() {
         <form onSubmit={handleSave}>
           <div>
             <label htmlFor="bio">Bio</label>
-            <br />
             <textarea id="bio" rows={4} maxLength={2000} value={bio} onChange={(e) => setBio(e.target.value)} />
           </div>
 
           <div>
             <label htmlFor="avatarUrl">Avatar URL</label>
-            <br />
             <input
               id="avatarUrl"
               type="url"
@@ -328,7 +326,6 @@ export default function Profile() {
 
           <div>
             <label htmlFor="newSkill">Add a skill</label>
-            <br />
             {catalogError ? (
               <p role="alert">{catalogError}</p>
             ) : (

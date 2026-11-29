@@ -37,7 +37,6 @@ export default function Login() {
       <form onSubmit={handleSubmit}>
         <div className="form-group">
           <label htmlFor="email">Email</label>
-          <br />
           <input
             id="email"
             type="email"
@@ -50,7 +49,6 @@ export default function Login() {
 
         <div className="form-group">
           <label htmlFor="password">Password</label>
-          <br />
           <input
             id="password"
             type="password"

@@ -87,7 +87,6 @@ export default function Signup() {
       <form onSubmit={handleSubmit}>
         <div className="form-group">
           <label htmlFor="username">Username</label>
-          <br />
           <input
             id="username"
             name="username"
@@ -96,13 +95,11 @@ export default function Signup() {
             onChange={handleChange}
             required
           />
-          <br />
           <small>3-50 letters, numbers, or underscores.</small>
         </div>
 
         <div className="form-group">
           <label htmlFor="email">Email</label>
-          <br />
           <input
             id="email"
             name="email"
@@ -116,7 +113,6 @@ export default function Signup() {
 
         <div className="form-group">
           <label htmlFor="password">Password</label>
-          <br />
           <input
             id="password"
             name="password"
@@ -126,13 +122,11 @@ export default function Signup() {
             onChange={handleChange}
             required
           />
-          <br />
           <small>At least {PASSWORD_MIN} characters.</small>
         </div>
 
         <div className="form-group">
           <label htmlFor="confirmPassword">Confirm password</label>
-          <br />
           <input
             id="confirmPassword"
             name="confirmPassword"
@@ -146,7 +140,6 @@ export default function Signup() {
 
         <div className="form-group">
           <label htmlFor="bio">Bio (optional)</label>
-          <br />
           <textarea
             id="bio"
             name="bio"
