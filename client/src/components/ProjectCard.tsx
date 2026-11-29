@@ -29,8 +29,12 @@ export default function ProjectCard({ project }: Props) {
       <div className="project-card-footer">
         <span>Project #{project.id}</span>
 
-        <Link to={`/projects/${project.id}`} className="text-link">
-          View Project →
+        <Link
+          to={`/projects/${project.id}`}
+          className="text-link"
+          aria-label={`View project: ${project.title}`}
+        >
+          View Project <span aria-hidden="true">→</span>
         </Link>
       </div>
     </article>

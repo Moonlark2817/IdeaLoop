@@ -46,17 +46,20 @@ export default function SavedProjects() {
       {error && <p role="alert">{error}</p>}
 
       {!loading && !error && projects.length === 0 && (
-        <p>
-          You haven't saved any projects yet. <Link to="/projects">Browse projects</Link>
-        </p>
+        <div className="empty-state">
+          <p>You haven't saved any projects yet.</p>
+          <Link to="/projects" className="primary-button">Browse projects</Link>
+        </div>
       )}
 
-      {projects.map((project) => (
-        <ProjectCard key={project.id} project={project} />
-      ))}
+      <div className="project-grid">
+        {projects.map((project) => (
+          <ProjectCard key={project.id} project={project} />
+        ))}
+      </div>
 
       {hasMore && (
-        <button type="button" onClick={loadMore} disabled={loadingMore}>
+        <button type="button" className="secondary-button load-more" onClick={loadMore} disabled={loadingMore}>
           {loadingMore ? "Loading..." : "Load more"}
         </button>
       )}

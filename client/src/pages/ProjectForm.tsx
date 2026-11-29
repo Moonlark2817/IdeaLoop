@@ -225,7 +225,7 @@ export default function ProjectForm() {
   }
 
   if (loading) {
-    return <main className="page-container">Loading project...</main>;
+    return <main className="page-container"><p role="status">Loading project...</p></main>;
   }
 
   if (!canEdit) {
@@ -247,7 +247,7 @@ export default function ProjectForm() {
 
       <section className="form-card">
         <p className="eyebrow">
-          {editing ? "UPDATE YOUR WORK" : "SHARE YOUR WORK"}
+          {editing ? "Update your work" : "Share your work"}
         </p>
 
         <h1>{editing ? "Edit Project" : "Create a Project"}</h1>
@@ -308,13 +308,13 @@ export default function ProjectForm() {
             />
           </div>
 
-          <div className="form-group">
-            <label>Project Tags</label>
+          <fieldset className="form-group">
+            <legend>Project Tags</legend>
             <p className="subtitle">
               Select tags that describe your project.
             </p>
 
-            {catalogLoading && <p>Loading tags...</p>}
+            {catalogLoading && <p role="status">Loading tags...</p>}
 
             {catalogError && (
               <p role="alert" className="error-message">
@@ -346,10 +346,10 @@ export default function ProjectForm() {
                 </div>
               )
             )}
-          </div>
+          </fieldset>
 
-          <div className="form-group">
-            <label>Project Skills</label>
+          <fieldset className="form-group">
+            <legend>Project Skills</legend>
             <p className="subtitle">
               Select skills relevant to your project.
             </p>
@@ -381,7 +381,7 @@ export default function ProjectForm() {
                 </div>
               )
             )}
-          </div>
+          </fieldset>
 
           <label className="checkbox-group">
             <input
