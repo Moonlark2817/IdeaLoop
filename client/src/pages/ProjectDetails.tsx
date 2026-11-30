@@ -1,19 +1,20 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+
 import {
   deleteProject,
   getProject,
-  getProjectTags,
   getProjectMedia,
+  getProjectTags,
   getPublicUser,
   safeUrl,
   type ProjectAssociations,
-  type PublicUser
+  type PublicUser,
 } from "../api";
 
 import Comments from "../components/Comments";
-import LikeSaveButtons from "../components/LikeSaveButtons";
 import ProjectImageUpload from "../components/ProjectImageUpload";
+import LikeSaveButtons from "../components/LikeSaveButtons";
 import { useAuth } from "../auth";
 import type { Project, ProjectMedia } from "../types";
 

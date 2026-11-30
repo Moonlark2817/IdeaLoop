@@ -1,4 +1,6 @@
-import type { Project, ProjectInput, User, Comment, ProjectMedia } from './types';
+import type { Project, ProjectInput, User, Comment } from './types';
+import type { ProjectMedia } from './types';
+
 export class ApiError extends Error { constructor(public status: number, message: string) { super(message); } }
 export const tokenKey = 'idealoop_token';
 export async function request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
