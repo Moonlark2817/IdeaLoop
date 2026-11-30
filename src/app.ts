@@ -13,6 +13,8 @@ import {
   notFound,
 } from './middleware/errorHandler.js';
 
+import { createSkillRoutes } from './routes/skillRoutes.js';
+
 interface AppOptions {
   uploadRoot?: string;
   checkDatabase: () => Promise<void>;
@@ -66,12 +68,25 @@ export function createApp({
 
   if (users) {
     const routes = createUserRoutes(users.db, users.jwtSecret);
+
     app.use('/api/users', routes.users);
     app.use('/api/auth', routes.auth);
     app.use('/api/skills', createSkillRoutes(users.db));
-    app.use('/api/projects/:projectId/comments', createCommentRoutes(users.db, users.jwtSecret));
-    app.use('/api/projects', createProjectRoutes(users.db, users.jwtSecret));
-    app.use('/api/learning-requests', createLearningRequestRoutes(users.db, users.jwtSecret));
+
+    app.use(
+      '/api/projects/:projectId/comments',
+      createCommentRoutes(users.db, users.jwtSecret)
+    );
+
+    app.use(
+      '/api/projects',
+      createProjectRoutes(users.db, users.jwtSecret, uploadRoot)
+    );
+
+    app.use(
+      '/api/learning-requests',
+      createLearningRequestRoutes(users.db, users.jwtSecret)
+    );
   }
 
   if (production) {

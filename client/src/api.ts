@@ -1,5 +1,6 @@
 import type { Project, ProjectInput, User, Comment } from './types';
 import type { ProjectMedia } from './types';
+
 export class ApiError extends Error { constructor(public status: number, message: string) { super(message); } }
 export const tokenKey = 'idealoop_token';
 export async function request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
@@ -122,53 +123,4 @@ export const saveComment = (project: string, content: string, id?: number, paren
 export const deleteComment = (project: string, id: number) => request<void>(`/projects/${project}/comments/${id}`, {method: 'DELETE'});
 export function safeUrl(value: string | null): boolean {
   try { const url = new URL(value || ''); return ['http:', 'https:'].includes(url.protocol) && !url.username && !url.password && value!.length <= 512; } catch { return false; }
-}
-export async function uploadProjectImage(
-  projectId: string,
-  image: File
-): Promise<ProjectMedia> {
-  const token = sessionStorage.getItem(tokenKey);
-
-  const formData = new FormData();
-  formData.append('image', image);
-
-  let response: Response;
-
-  try {
-    response = await fetch(
-      `/api/projects/${encodeURIComponent(projectId)}/media`,
-      {
-        method: 'POST',
-        headers: token
-          ? { Authorization: `Bearer ${token}` }
-          : {},
-        body: formData,
-      }
-    );
-  } catch (error) {
-    if ((error as { name?: string })?.name === 'AbortError') {
-      throw error;
-    }
-
-    throw new Error('Unable to reach IdeaLoop. Please try again.');
-  }
-
-  if (!response.ok) {
-    const data = await response.json().catch(() => null);
-
-    if (response.status === 401 && token) {
-      sessionStorage.removeItem(tokenKey);
-      window.dispatchEvent(new Event('session-expired'));
-    }
-
-    throw new ApiError(
-      response.status,
-      data?.error?.message ||
-        `Request failed (${response.status}). Please try again.`
-    );
-  }
-
-  const data = await response.json() as { media: ProjectMedia };
-
-  return data.media;
 }

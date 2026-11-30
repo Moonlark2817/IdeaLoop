@@ -92,16 +92,6 @@ export function createUserSkillController(db: Kysely<Database>) {
 
     res.json({ skills: await fetchSkills(id) });
   };
-
-  const catalog: RequestHandler = async (_req, res) => {
-    const skills = await db
-      .selectFrom('skills')
-      .select(['id', 'name', 'category'])
-      .orderBy('name')
-      .execute();
-    
-    res.json({ skills });
-  };
   
   const createCatalogSkill: RequestHandler = async (req, res) => {
     const name =

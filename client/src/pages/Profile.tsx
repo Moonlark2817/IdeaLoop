@@ -20,13 +20,13 @@ interface CatalogSkill {
   category: string;
 }
 
-type PublicUser = Omit<User, "email"> & { email?: string };
-
 interface CatalogSkill {
   id: number;
   name: string;
-  category: string | null;
+  category: string;
 }
+
+type PublicUser = Omit<User, "email"> & { email?: string };
 
 export function MyProfile() {
   const { user, loading } = useAuth();
@@ -75,15 +75,13 @@ export default function Profile() {
 
     Promise.all([
       request<{ user: PublicUser }>(`/users/${id}`),
-      request<{ skills: Skill[] }>(`/users/${id}/skills`),
-      request<{ skills: CatalogSkill[] }>('/users/skills/catalog')
+      request<{ skills: Skill[] }>(`/users/${id}/skills`)
     ])
-      .then(([userData, skillData, catalogData]) => {
+      .then(([userData, skillData]) => {
         if (cancelled) return;
-
+        
         setProfile(userData.user);
         setSkills(skillData.skills);
-        setCatalogSkills(catalogData.skills);
       })
 
 
@@ -118,46 +116,12 @@ export default function Profile() {
       .catch((err) => setCatalogError(err instanceof Error ? err.message : "Unable to load skills."));
   }
 
-  function addSkill() {
-    const skill = catalog.find((item) => String(item.id) === newSkillId);
-    if (!skill) return;
-    setSkillDraft((draft) =>
-      draft.some((item) => item.id === skill.id)
-        ? draft
-        : [...draft, { ...skill, proficiency_level: null, is_open_to_teach: false }]
-    );
-    setNewSkillId("");
-  }
-
   function updateSkill(skillId: number, changes: Partial<Skill>) {
     setSkillDraft((draft) => draft.map((skill) => (skill.id === skillId ? { ...skill, ...changes } : skill)));
   }
 
   function removeSkill(skillId: number) {
     setSkillDraft((draft) => draft.filter((skill) => skill.id !== skillId));
-  }
-
-  function addSkill() {
-    const selected = availableSkills.find(
-      (skill) => skill.id === Number(selectedSkillId)
-    );
-
-    if (!selected) return;
-
-    if (skillDraft.some((skill) => skill.id === selected.id)) return;
-
-    setSkillDraft((draft) => [
-      ...draft,
-      {
-        id: selected.id,
-        name: selected.name,
-        category: selected.category,
-        proficiency_level: null,
-        is_open_to_teach: false,
-      },
-    ]);
-
-    setSelectedSkillId("");
   }
 
   async function handleSave(event: FormEvent) {

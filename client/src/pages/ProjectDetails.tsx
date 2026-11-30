@@ -1,8 +1,21 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { deleteProject, getProject, safeUrl } from "../api";
-import Comments from '../components/Comments';
-import { useAuth } from '../auth';
+
+import {
+  deleteProject,
+  getProject,
+  getProjectMedia,
+  getProjectTags,
+  getPublicUser,
+  safeUrl,
+  type ProjectAssociations,
+  type PublicUser,
+} from "../api";
+
+import Comments from "../components/Comments";
+import ProjectImageUpload from "../components/ProjectImageUpload";
+import LikeSaveButtons from "../components/LikeSaveButtons";
+import { useAuth } from "../auth";
 import type { Project, ProjectMedia } from "../types";
 
 export default function ProjectDetails() {
