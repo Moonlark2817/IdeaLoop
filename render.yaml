@@ -1,10 +1,9 @@
-<CodeBlock language="yaml" editable>
 services:
   - type: web
     name: idealoop
     runtime: node
-    buildCommand: npm ci && npm ci --prefix client && npm run build && npm run build --prefix client
-    startCommand: npm run db:migrate && npm start
+    buildCommand: "npm ci && npm ci --prefix client && npm run build && npm run build --prefix client"
+    startCommand: "npm run db:migrate && npm start"
     healthCheckPath: /api/health/ready
     envVars:
       - key: NODE_ENV
@@ -16,10 +15,8 @@ services:
           name: idealoop-db
           property: connectionString
 
-
 databases:
-
-- name: idealoop-db
-databaseName: idealoop
-user: idealoop_user
-</CodeBlock>
+  - name: idealoop-db
+    databaseName: idealoop
+    user: idealoop_user
+    plan: basic-256mb
