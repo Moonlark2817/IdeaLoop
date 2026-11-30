@@ -30,6 +30,10 @@ export function createProjectRoutes(db: Kysely<Database>, secret: string) {
 
   routes.get('/:id', controller.get);
   routes.get('/:id/tags', tagController.list);
+
+  routes.get('/:id/media', mediaController.list);
+  routes.post('/:id/media', mutationLimit, authenticate, uploadProjectImage, mediaController.upload);
+
   routes.put('/:id/tags', mutationLimit, authenticate, tagController.replace);
   routes.post('/', mutationLimit, authenticate, controller.create);
   routes.patch('/:id', mutationLimit, authenticate, controller.update);
