@@ -300,7 +300,7 @@ bucket access without writing or deleting objects. Live AWS access has not been
 verified by automated tests. Project upload endpoints and frontend image controls
 remain the separate image-upload task (#46); no database migration is introduced.
 
-## Backend regression tests, coverage, and CI (#52)
+## Backend regression tests, coverage, and CI (#52, #73)
 
 ```sh
 npm ci
@@ -314,7 +314,9 @@ The backend suite uses Node's test runner, actual Express HTTP requests, and rea
 Kysely queries/migrations against isolated PGlite databases. It covers authentication
 and permissions, project/comment CRUD and discovery, rejected writes preserving
 stored data, user-skill replacement rollback and boundaries, shared mutation rate
-limits, malformed JWT/password hashes, and HTTP parsing/error responses. S3 tests
+limits, malformed JWT/password hashes, and HTTP parsing/error responses. Project
+media tests use temporary local storage to verify uploads, listing, byte retrieval,
+rejections, and file cleanup after a failed database insert. S3 tests
 use explicit test credentials and mocked SDK calls/local signing; no AWS account,
 external PostgreSQL service, `.env`, or cloud secrets are required.
 
@@ -332,7 +334,8 @@ app setup, controllers, routes, middleware, security, configuration, and the S3
 service. It excludes test/helpers, database code and migrations, type-only files,
 server/process startup, and the storage-check CLI entrypoint. Those exclusions keep
 the report focused on application logic; migrations and the CLI still execute in
-integration tests. Coverage is reported without a percentage gate in this iteration.
+integration tests. The coverage command fails below 95% overall line coverage or
+90% overall branch coverage.
 High coverage does not replace the behavior assertions or prove live AWS behavior.
 
 The backend GitHub Actions workflow (`.github/workflows/backend.yml`) runs for PRs

@@ -12,6 +12,9 @@
   ],
   "exclude": ["src/tests/**", "src/db/**", "src/server.ts", "src/storage/check.ts"],
   "exclude-after-remap": true,
+  "check-coverage": true,
+  "lines": 95,
+  "branches": 90,
   "reporter": ["text", "html", "lcov"],
   "reports-dir": "coverage"
 }

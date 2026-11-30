@@ -29,7 +29,7 @@ export async function startHttpServer(app: Express) {
 }
 
 /** A fresh database, real migrations, and fresh rate limiters for each test. */
-export async function createTestApp(t: TestContext, production = true) {
+export async function createTestApp(t: TestContext, production = true, uploadRoot?: string) {
   const postgres = new PGlite();
   const db = new Kysely<Database>({dialect: new PostgresDialect({pool: {
     options: {},
@@ -46,7 +46,7 @@ export async function createTestApp(t: TestContext, production = true) {
   let http: Awaited<ReturnType<typeof startHttpServer>>;
   try {
     for (const migrate of [users, projects, engagement, requests, identity]) await migrate(db);
-    http = await startHttpServer(createApp({production, users: {db, jwtSecret: testSecret}, checkDatabase: async () => {await sql`select 1`.execute(db);}}));
+    http = await startHttpServer(createApp({production, uploadRoot, users: {db, jwtSecret: testSecret}, checkDatabase: async () => {await sql`select 1`.execute(db);}}));
   } catch (error) {
     await db.destroy();
     throw error;
