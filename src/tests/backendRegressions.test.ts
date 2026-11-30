@@ -105,6 +105,11 @@ test('project mutations share one rate limit while public reads remain available
     assert.equal(limited.status, 429);
     assert.ok(Number(limited.headers.get('retry-after')) > 0);
   }
+  const mediaPath = `/api/projects/${project.id}/media`;
+  const limitedUpload = await request('POST', mediaPath, undefined, user.token);
+  assert.equal(limitedUpload.status, 429);
+  assert.ok(Number(limitedUpload.headers.get('retry-after')) > 0);
+  assert.equal((await request('GET', mediaPath)).status, 200);
   assert.equal((await request('GET', '/api/projects')).status, 200);
   assert.equal((await request('GET', `/api/projects/${project.id}`)).status, 200);
 });

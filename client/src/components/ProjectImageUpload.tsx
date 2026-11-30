@@ -120,11 +120,11 @@ export default function ProjectImageUpload({
       )}
 
       {error && (
-        <p className="error-message">{error}</p>
+        <p className="error-message" role="alert">{error}</p>
       )}
 
       {success && (
-        <p className="success-message">{success}</p>
+        <p className="success-message" role="status">{success}</p>
       )}
 
       <button

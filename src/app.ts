@@ -14,6 +14,7 @@ import {
 } from './middleware/errorHandler.js';
 
 interface AppOptions {
+  uploadRoot?: string;
   checkDatabase: () => Promise<void>;
   production?: boolean;
   users?: {
@@ -24,6 +25,7 @@ interface AppOptions {
 
 export function createApp({
   checkDatabase,
+  uploadRoot = resolve(process.cwd(), 'uploads'),
   production = false,
   users,
 }: AppOptions) {
@@ -35,7 +37,7 @@ export function createApp({
 
   app.use(
     '/uploads',
-    express.static(resolve(process.cwd(), 'uploads'), {
+    express.static(uploadRoot, {
       dotfiles: 'deny',
       index: false,
       fallthrough: true,
@@ -66,6 +68,7 @@ export function createApp({
     const routes = createUserRoutes(users.db, users.jwtSecret);
     app.use('/api/users', routes.users);
     app.use('/api/auth', routes.auth);
+    app.use('/api/skills', createSkillRoutes(users.db));
     app.use('/api/projects/:projectId/comments', createCommentRoutes(users.db, users.jwtSecret));
     app.use('/api/projects', createProjectRoutes(users.db, users.jwtSecret));
     app.use('/api/learning-requests', createLearningRequestRoutes(users.db, users.jwtSecret));

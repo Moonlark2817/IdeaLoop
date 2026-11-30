@@ -22,9 +22,15 @@ interface CatalogSkill {
 
 type PublicUser = Omit<User, "email"> & { email?: string };
 
+interface CatalogSkill {
+  id: number;
+  name: string;
+  category: string | null;
+}
+
 export function MyProfile() {
   const { user, loading } = useAuth();
-  if (loading) return <main role="status">Loading...</main>;
+  if (loading) return <main className="page-container"><p role="status">Loading...</p></main>;
   return user ? <Navigate to={`/users/${user.id}`} replace /> : <Navigate to="/login" state={{ from: "/profile" }} replace />;
 }
 
@@ -35,6 +41,9 @@ export default function Profile() {
 
   const [profile, setProfile] = useState<PublicUser | null>(null);
   const [skills, setSkills] = useState<Skill[]>([]);
+  const [availableSkills, setAvailableSkills] = useState<CatalogSkill[]>([]);
+  const [selectedSkillId, setSelectedSkillId] = useState("");
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -42,6 +51,9 @@ export default function Profile() {
   const [bio, setBio] = useState("");
   const [avatarUrl, setAvatarUrl] = useState("");
   const [skillDraft, setSkillDraft] = useState<Skill[]>([]);
+  const [catalog, setCatalog] = useState<CatalogSkill[]>([]);
+  const [catalogError, setCatalogError] = useState("");
+  const [newSkillId, setNewSkillId] = useState("");
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
   const [saved, setSaved] = useState(false);
@@ -73,6 +85,8 @@ export default function Profile() {
         setSkills(skillData.skills);
         setCatalogSkills(catalogData.skills);
       })
+
+
       .catch((err) => {
         if (!cancelled) {
           setError(err instanceof Error ? err.message : 'Unable to load profile.');
@@ -94,7 +108,25 @@ export default function Profile() {
     setSkillDraft(skills.map((skill) => ({ ...skill })));
     setSaveError("");
     setSaved(false);
+    setNewSkillId("");
+    setCatalogError("");
     setEditing(true);
+
+    // Load the skill catalog so the owner can add new skills.
+    request<{ skills: CatalogSkill[] }>("/skills")
+      .then((data) => setCatalog(data.skills))
+      .catch((err) => setCatalogError(err instanceof Error ? err.message : "Unable to load skills."));
+  }
+
+  function addSkill() {
+    const skill = catalog.find((item) => String(item.id) === newSkillId);
+    if (!skill) return;
+    setSkillDraft((draft) =>
+      draft.some((item) => item.id === skill.id)
+        ? draft
+        : [...draft, { ...skill, proficiency_level: null, is_open_to_teach: false }]
+    );
+    setNewSkillId("");
   }
 
   function updateSkill(skillId: number, changes: Partial<Skill>) {
@@ -103,6 +135,29 @@ export default function Profile() {
 
   function removeSkill(skillId: number) {
     setSkillDraft((draft) => draft.filter((skill) => skill.id !== skillId));
+  }
+
+  function addSkill() {
+    const selected = availableSkills.find(
+      (skill) => skill.id === Number(selectedSkillId)
+    );
+
+    if (!selected) return;
+
+    if (skillDraft.some((skill) => skill.id === selected.id)) return;
+
+    setSkillDraft((draft) => [
+      ...draft,
+      {
+        id: selected.id,
+        name: selected.name,
+        category: selected.category,
+        proficiency_level: null,
+        is_open_to_teach: false,
+      },
+    ]);
+
+    setSelectedSkillId("");
   }
 
   async function handleSave(event: FormEvent) {
@@ -232,7 +287,7 @@ export default function Profile() {
 
   if (error || !profile) {
     return (
-      <main>
+      <main className="page-container">
         <h1>Profile not found</h1>
         <p role="alert">{error || "This user does not exist."}</p>
         <Link to="/projects">Back to projects</Link>
@@ -241,7 +296,8 @@ export default function Profile() {
   }
 
   return (
-    <main>
+    <main className="page-container form-page">
+      <section className="details-card">
       <h1>{profile.username}</h1>
 
       {profile.avatar_url && (
@@ -300,22 +356,23 @@ export default function Profile() {
           )}
 
           {isOwner && (
-            <button type="button" onClick={startEditing}>
-              Edit profile
-            </button>
+            <p>
+              <button type="button" className="primary-button" onClick={startEditing}>
+                Edit profile
+              </button>{" "}
+              <Link to="/saved" className="text-link">Saved projects</Link>
+            </p>
           )}
         </>
       ) : (
         <form onSubmit={handleSave}>
           <div>
             <label htmlFor="bio">Bio</label>
-            <br />
             <textarea id="bio" rows={4} maxLength={2000} value={bio} onChange={(e) => setBio(e.target.value)} />
           </div>
 
           <div>
             <label htmlFor="avatarUrl">Avatar URL</label>
-            <br />
             <input
               id="avatarUrl"
               type="url"
@@ -395,9 +452,33 @@ export default function Profile() {
             </ul>
           )}
 
+          <div>
+            <label htmlFor="newSkill">Add a skill</label>
+            {catalogError ? (
+              <p role="alert">{catalogError}</p>
+            ) : (
+              <>
+                <select id="newSkill" value={newSkillId} onChange={(e) => setNewSkillId(e.target.value)}>
+                  <option value="">Choose a skill</option>
+                  {catalog
+                    .filter((item) => !skillDraft.some((skill) => skill.id === item.id))
+                    .map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name}
+                        {item.category ? ` (${item.category})` : ""}
+                      </option>
+                    ))}
+                </select>{" "}
+                <button type="button" onClick={addSkill} disabled={!newSkillId}>
+                  Add
+                </button>
+              </>
+            )}
+          </div>
+
           {saveError && <p role="alert">{saveError}</p>}
 
-          <button type="submit" disabled={saving}>
+          <button type="submit" className="primary-button" disabled={saving}>
             {saving ? "Saving..." : "Save"}
           </button>{" "}
           <button type="button" onClick={() => setEditing(false)} disabled={saving}>
@@ -405,6 +486,7 @@ export default function Profile() {
           </button>
         </form>
       )}
+      </section>
     </main>
   );
 }

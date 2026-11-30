@@ -60,7 +60,7 @@ export default function ProjectFeed() {
 
   return <main className="page-container">
     <header className="feed-header">
-      <div><p className="eyebrow">CREATE · SHARE · CONNECT</p><h1>Community projects</h1><p className="subtitle">Discover what the IdeaLoop community is building.</p></div>
+      <div><p className="eyebrow">Create · Share · Connect</p><h1>Community projects</h1><p className="subtitle">Discover what the IdeaLoop community is building.</p></div>
       <Link className="primary-button" to="/projects/new">Create project</Link>
     </header>
     <section className="discovery-controls" aria-label="Discover projects">
@@ -71,7 +71,6 @@ export default function ProjectFeed() {
       <div className="discovery-filters">
         <div><label htmlFor="project-sort">Sort projects</label><select id="project-sort" value={sort} onChange={event => apply({sort: event.target.value as FeedFilters['sort']})}><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></div>
         <label className="checkbox-group"><input type="checkbox" checked={seekingChecked} onChange={event => {
-          // Update the native control immediately while URL navigation is scheduled.
           const checked = event.target.checked;
           setSeekingChecked(checked);
           apply({seekingCollaborators: checked});
@@ -82,11 +81,11 @@ export default function ProjectFeed() {
     {loading ? <p role="status">Loading projects…</p> : result.status === 'error' ? <div role="alert"><p className="error-message">{result.error}</p><button onClick={() => setAttempt(n => n + 1)}>Retry</button></div> : <>
       <p role="status">{result.projects.length ? `Showing ${result.projects.length} projects · Page ${Math.floor(offset / 20) + 1}` : filtered ? 'No projects match your filters.' : offset ? 'No projects on this page.' : 'No projects yet. Share the first one!'}</p>
       <div className="project-grid">{result.projects.map(project => <ProjectCard key={project.id} project={project} />)}</div>
-      <div className="form-actions" aria-label="Project pagination">
+      <nav className="form-actions" aria-label="Project pagination">
         <button className="secondary-button" disabled={!offset} onClick={() => setParams(feedSearchParams({...filters, offset: Math.max(0, offset - 20)}))}>Previous</button>
         <span>Page {Math.floor(offset / 20) + 1}</span>
         <button className="secondary-button" disabled={!result.hasMore || offset > 2147483647 - 20} onClick={() => setParams(feedSearchParams({...filters, offset: offset + 20}))}>Next</button>
-      </div>
+      </nav>
     </>}
   </main>;
 }

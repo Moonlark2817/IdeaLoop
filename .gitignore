@@ -27,3 +27,6 @@ client/playwright-report/
 
 # Backend coverage reports
 coverage/
+
+# User-uploaded project media
+/uploads/

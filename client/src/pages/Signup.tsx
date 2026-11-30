@@ -80,13 +80,13 @@ export default function Signup() {
   }
 
   return (
-    <main>
+    <main className="page-container form-page">
+      <section className="form-card">
       <h1>Sign up</h1>
 
       <form onSubmit={handleSubmit}>
-        <div>
+        <div className="form-group">
           <label htmlFor="username">Username</label>
-          <br />
           <input
             id="username"
             name="username"
@@ -95,13 +95,11 @@ export default function Signup() {
             onChange={handleChange}
             required
           />
-          <br />
           <small>3-50 letters, numbers, or underscores.</small>
         </div>
 
-        <div>
+        <div className="form-group">
           <label htmlFor="email">Email</label>
-          <br />
           <input
             id="email"
             name="email"
@@ -113,9 +111,8 @@ export default function Signup() {
           />
         </div>
 
-        <div>
+        <div className="form-group">
           <label htmlFor="password">Password</label>
-          <br />
           <input
             id="password"
             name="password"
@@ -125,13 +122,11 @@ export default function Signup() {
             onChange={handleChange}
             required
           />
-          <br />
           <small>At least {PASSWORD_MIN} characters.</small>
         </div>
 
-        <div>
+        <div className="form-group">
           <label htmlFor="confirmPassword">Confirm password</label>
-          <br />
           <input
             id="confirmPassword"
             name="confirmPassword"
@@ -143,9 +138,8 @@ export default function Signup() {
           />
         </div>
 
-        <div>
+        <div className="form-group">
           <label htmlFor="bio">Bio (optional)</label>
-          <br />
           <textarea
             id="bio"
             name="bio"
@@ -157,7 +151,7 @@ export default function Signup() {
 
         {error && <p role="alert">{error}</p>}
 
-        <button type="submit" disabled={submitting}>
+        <button type="submit" className="primary-button" disabled={submitting}>
           {submitting ? "Creating account..." : "Sign up"}
         </button>
       </form>
@@ -165,6 +159,7 @@ export default function Signup() {
       <p>
         Already have an account? <Link to="/login" state={location.state}>Log in</Link>
       </p>
+      </section>
     </main>
   );
 }

@@ -7,7 +7,9 @@ export async function request<T>(endpoint: string, options: RequestInit = {}): P
   let response: Response;
   try {
     response = await fetch(`/api${endpoint}`, { ...options, headers: {
-      ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+      ...(options.body && !(options.body instanceof FormData)
+        ? { 'Content-Type': 'application/json' }
+        : {}),
       ...(token ? { Authorization: `Bearer ${token}` } : {}), ...options.headers,
     } });
   } catch (error) {
@@ -27,6 +29,15 @@ export async function request<T>(endpoint: string, options: RequestInit = {}): P
 export const login = (email: string, password: string) => request<{user: User; token: string}>('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) });
 export const register = (username: string, email: string, password: string) => request<{user: User; token: string}>('/auth/register', { method: 'POST', body: JSON.stringify({ username, email, password }) });
 export const me = (signal?: AbortSignal) => request<{user: User}>('/users/me', { signal });
+
+export type PublicUser = Pick<
+  User,
+  'id' | 'username' | 'bio' | 'avatar_url'
+>;
+
+export const getPublicUser = (id: number, signal?: AbortSignal) =>
+  request<{ user: PublicUser }>(`/users/${id}`, { signal });
+
 export interface ProjectDiscoveryOptions {
   offset?: number;
   q?: string;
@@ -44,6 +55,67 @@ export const getProject = async (id: string, signal?: AbortSignal) => (await req
 export const createProject = async (data: ProjectInput) => (await request<{project: Project}>('/projects', { method: 'POST', body: JSON.stringify(data) })).project;
 export const updateProject = async (id: string, data: ProjectInput) => (await request<{project: Project}>(`/projects/${id}`, { method: 'PATCH', body: JSON.stringify(data) })).project;
 export const deleteProject = (id: string) => request<void>(`/projects/${id}`, { method: 'DELETE' });
+
+export const getProjectMedia = (id: string, signal?: AbortSignal) =>
+  request<{ media: ProjectMedia[] }>(`/projects/${id}/media`, { signal });
+
+export async function uploadProjectImage(id: string, image: File) {
+  const formData = new FormData();
+  formData.append('image', image);
+
+  const response = await request<{ media: ProjectMedia }>(
+    `/projects/${id}/media`,
+    {
+      method: 'POST',
+      body: formData,
+    }
+  );
+
+  return response.media;
+}
+
+
+export interface ProjectTag {
+  id: number;
+  name: string;
+}
+
+export interface ProjectSkill {
+  id: number;
+  name: string;
+  category: string | null;
+}
+
+export interface ProjectAssociations {
+  tags: ProjectTag[];
+  skills: ProjectSkill[];
+}
+
+
+export const getAvailableProjectTags = (signal?: AbortSignal) =>
+  request<{ tags: ProjectTag[] }>('/projects/tags/catalog', { signal });
+
+export const getAvailableSkills = (signal?: AbortSignal) =>
+  request<{ skills: ProjectSkill[] }>('/users/skills/catalog', { signal });
+
+
+export const getProjectTags = (id: string, signal?: AbortSignal) =>
+  request<ProjectAssociations>(`/projects/${id}/tags`, { signal });
+
+export const saveProjectTags = (
+  id: string,
+  tagIds: number[],
+  skillIds: number[]
+) =>
+  request<ProjectAssociations>(`/projects/${id}/tags`, {
+    method: 'PUT',
+    body: JSON.stringify({
+      tag_ids: tagIds,
+      skill_ids: skillIds
+    })
+  });
+
+
 export const getComments = (id: string, offset = 0, signal?: AbortSignal) => request<{comments: Comment[]; pagination: {limit: number; offset: number}}>(`/projects/${id}/comments?limit=20&offset=${offset}`, { signal });
 export const getComment = (project: string, id: number) => request<{comment: Comment}>(`/projects/${project}/comments/${id}`);
 export const saveComment = (project: string, content: string, id?: number, parent_comment_id?: number) => request<{comment: Comment}>(`/projects/${project}/comments${id ? `/${id}` : ''}`, { method: id ? 'PATCH' : 'POST', body: JSON.stringify(id ? {content} : {content, parent_comment_id}) });

@@ -6,6 +6,7 @@ import ProjectForm from './pages/ProjectForm';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
 import Profile, { MyProfile } from './pages/Profile';
+import SavedProjects from './pages/SavedProjects';
 import { AuthProvider, Protected } from './auth';
 import LearningRequests from './pages/LearningRequests';
 import Community from './pages/Community';
