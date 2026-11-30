@@ -468,3 +468,115 @@ button:disabled { opacity: .55; cursor: not-allowed; }
   .discovery-filters select { width: 100%; }
   .discovery-filters .checkbox-group, .discovery-filters > button { align-self: start; }
 }
+
+.community-search {
+  margin: 28px 0;
+  padding: 24px;
+  background: #ffffff;
+  border: 1px solid #e7e9ee;
+  border-radius: 13px;
+}
+
+.community-search label {
+  display: block;
+  margin-bottom: 9px;
+  font-weight: 700;
+}
+
+.community-search input {
+  max-width: 600px;
+}
+
+.community-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+}
+
+.community-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 24px;
+  background: #ffffff;
+  border: 1px solid #e7e9ee;
+  border-radius: 13px;
+  box-shadow: 0 5px 20px rgba(30, 40, 60, 0.04);
+}
+
+.community-card-header {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.community-avatar {
+  width: 58px;
+  height: 58px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #e8f1f5;
+}
+
+.community-avatar-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #286f91;
+  font-family: "Outfit", sans-serif;
+  font-size: 25px;
+  font-weight: 800;
+}
+
+.community-card h2 {
+  margin: 0 0 5px;
+  font-size: 21px;
+  overflow-wrap: anywhere;
+}
+
+.community-member-label {
+  color: #8a919d;
+  font-size: 12px;
+}
+
+.community-bio {
+  min-height: 55px;
+  margin: 22px 0;
+  color: #626b79;
+  font-size: 14px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.community-card-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px solid #edf0f3;
+}
+
+.community-load-more {
+  display: flex;
+  justify-content: center;
+  margin-top: 30px;
+}
+
+.community-count {
+  margin-top: 25px;
+  color: #8a919d;
+  font-size: 13px;
+  text-align: center;
+}
+
+@media (max-width: 700px) {
+  .community-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .community-search {
+    padding: 16px;
+  }
+}
