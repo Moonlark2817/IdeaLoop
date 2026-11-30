@@ -6,6 +6,7 @@ import type { Database } from './db/types.js';
 import { createUserRoutes } from './routes/userRoutes.js';
 import { createCommentRoutes } from './routes/commentRoutes.js';
 import { createProjectRoutes } from './routes/projectRoutes.js';
+import { createLearningRequestRoutes } from './routes/learningRequestRoutes.js';
 
 import {
   createErrorHandler,
@@ -67,6 +68,23 @@ export function createApp({
     app.use('/api/auth', routes.auth);
     app.use('/api/projects/:projectId/comments', createCommentRoutes(users.db, users.jwtSecret));
     app.use('/api/projects', createProjectRoutes(users.db, users.jwtSecret));
+    app.use('/api/learning-requests', createLearningRequestRoutes(users.db, users.jwtSecret));
+  }
+
+  if (production) {
+    const clientBuild = resolve(process.cwd(), 'client', 'dist');
+
+    app.use(express.static(clientBuild));
+
+    app.get(/^(?!\/api\/).*/, (req, res, next) => {
+      const acceptHeader = req.get('accept') || '';
+
+      if (!acceptHeader.includes('text/html')) {
+        return next();
+      }
+
+      res.sendFile(resolve(clientBuild, 'index.html'));
+    });
   }
 
   app.use(notFound);

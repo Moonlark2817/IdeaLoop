@@ -40,6 +40,10 @@ export default function Profile() {
   const [saveError, setSaveError] = useState("");
   const [saved, setSaved] = useState(false);
 
+  const [requestMessage, setRequestMessage] = useState('');
+  const [requestFeedback, setRequestFeedback] = useState('');
+  const [sendingSkill, setSendingSkill] = useState<number | null>(null);
+
   useEffect(() => {
     if (!id) return;
     let cancelled = false;
@@ -129,6 +133,33 @@ export default function Profile() {
     }
   }
 
+  async function sendLearningRequest(skillId: number) {
+    if (!profile || sendingSkill !== null) return;
+    
+    setSendingSkill(skillId);
+    setRequestFeedback('');
+
+    try {
+      await request('/learning-requests', {
+        method: 'POST',
+        body: JSON.stringify({
+          creator_id: profile.id,
+          skill_id: skillId,
+          message: requestMessage
+        })
+      });
+
+      setRequestFeedback('Learning request sent successfully!');
+      setRequestMessage('');
+    } catch (err) {
+      setRequestFeedback(
+        err instanceof Error ? err.message : 'Unable to send request.'
+      );
+    } finally {
+      setSendingSkill(null);
+    }
+  }
+
   if (loading) return <main role="status">Loading profile...</main>;
 
   if (error || !profile) {
@@ -167,6 +198,34 @@ export default function Profile() {
                   {skill.category && ` (${skill.category})`}
                   {skill.proficiency_level && ` - ${skill.proficiency_level}`}
                   {skill.is_open_to_teach && " - Open to teach"}
+
+                  {!isOwner && skill.is_open_to_teach && (
+                    <button
+                      type="button"
+                      disabled={sendingSkill !== null}
+                      onClick={() => sendLearningRequest(skill.id)}
+                    >
+                      {sendingSkill === skill.id ? 'Sending...' : 'Request to Learn'}
+                    </button>
+                  )}
+
+                  {!isOwner && skills.some(skill => skill.is_open_to_teach) && (
+                    <div>
+                      <label htmlFor="learningMessage">
+                        Message to potential teacher
+                      </label>
+                      <textarea
+                        id="learningMessage"
+                        maxLength={2000}
+                        value={requestMessage}
+                        onChange={event => setRequestMessage(event.target.value)}
+                        placeholder="Explain what you would like to learn..."
+                      />
+                      {requestFeedback && (
+                        <p role="status">{requestFeedback}</p>
+                      )}
+                    </div>
+                  )}
                 </li>
               ))}
             </ul>

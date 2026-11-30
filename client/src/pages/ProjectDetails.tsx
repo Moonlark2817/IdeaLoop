@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { deleteProject, getProject, safeUrl } from "../api";
 import Comments from '../components/Comments';
 import { useAuth } from '../auth';
-import type { Project } from "../types";
+import type { Project, ProjectMedia } from "../types";
 
 export default function ProjectDetails() {
   const { id } = useParams<{ id: string }>();

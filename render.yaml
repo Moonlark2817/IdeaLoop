@@ -1,0 +1,216 @@
+services:
+  - type: web
+    name: idealoop
+    runtime: node
+    plan: starter
+    buildCommand: npm ci && npm ci --prefix client && npm run build && npm run build --prefix client
+    startCommand: npm run db:migrate && npm start
+    healthCheckPath: /api/health/ready
+    envVars:
+      - key: NODE_ENV
+        value: production
+
+      - key: JWT_SECRET
+        generateValue: true
+
+      - key: DATABASE_URL
+        fromDatabase:
+          name: idealoop-db
+          property: connectionString
+
+databases:
+  - name: idealoop-db
+    databaseName: idealoop
+    user: idealoop_user
+    plan: basic-256mb
+```
+
+**Important deployment notes:**
+
+- `buildCommand` installs dependencies for both applications and builds both.
+- `startCommand` runs your existing migrations before starting the server.
+- `JWT_SECRET` is generated automatically.
+- `DATABASE_URL` is automatically connected to the hosted PostgreSQL database.
+- The database and application should be deployed in the same Render region.
+
+The `starter` and `basic-256mb` entries specify paid Render plans. You can change these to plans available to your account, but check the database plan's expiration and persistence terms before choosing a free option.
+
+Render documents these configuration options in its [Blueprint reference](https://render.com/docs/blueprint-spec). <Cite refs={["turn472461search0","turn472461search5"]}/>
+
+### File 7 — NO CHANGES to `src/db/connection.ts`
+
+Your existing connection already reads:
+
+```typescript
+const { databaseUrl } = parseEnvironment(process.env);
+```
+
+That means it will automatically use the PostgreSQL database created by Render when `DATABASE_URL` is configured.
+
+You do not need another database connection file.
+
+### File 8 — MODIFY `.env.example`
+
+Your existing file is already mostly correct. Make sure it contains:
+
+```env
+PORT=5000
+NODE_ENV=development
+
+DATABASE_URL=postgresql://postgres:password@localhost:5432/idealoop_db
+
+JWT_SECRET=
+
+S3_ENABLED=false
+AWS_REGION=us-east-1
+S3_BUCKET_NAME=
+S3_READ_URL_TTL_SECONDS=900
+```
+
+Keep your actual `.env` file private. Never upload database credentials or JWT secrets to GitHub.
+
+### File 9 — NO CHANGES to your migration files
+
+You already have:
+
+```text
+src/
+└── db/
+    ├── connection.ts
+    ├── migrate.ts
+    ├── types.ts
+    └── migrations/
+        ├── 001_users_skills.ts
+        ├── 002_projects_media.ts
+        ├── 003_engagement.ts
+        ├── 004_requests.ts
+        └── 005_user_identity.ts
+```
+
+These migrations will create your tables in the new hosted PostgreSQL database automatically.
+
+**Do not create a second schema or manually recreate your tables on Render.** Your existing migration system handles this.
+
+---
+
+## 4. Connect learning requests to the React frontend
+
+The backend endpoints above will work independently, but your existing React application does not yet have a learning requests page. Add the following files so users can actually see and manage their requests.
+
+### File 10 — CREATE `client/src/pages/LearningRequests.tsx`
+
+<CodeBlock language="tsx" editable>
+import { useEffect, useState } from 'react';
+import { request } from '../api';
+
+interface LearningRequest {
+  id: number;
+  learner_id: number;
+  creator_id: number;
+  skill_id: number;
+  message: string | null;
+  status: 'pending' | 'accepted' | 'declined';
+  learner_username?: string;
+  creator_username?: string;
+  skill_name: string;
+  created_at: string | null;
+}
+
+export default function LearningRequests() {
+  const [incoming, setIncoming] = useState<LearningRequest[]>([]);
+  const [outgoing, setOutgoing] = useState<LearningRequest[]>([]);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+
+  async function loadRequests() {
+    setLoading(true);
+    setError('');
+
+    try {
+      const [received, sent] = await Promise.all([
+        request<{requests: LearningRequest[]}>('/learning-requests/incoming'),
+        request<{requests: LearningRequest[]}>('/learning-requests/outgoing')
+      ]);
+
+      setIncoming(received.requests);
+      setOutgoing(sent.requests);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to load requests.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function updateRequest(id: number, status: 'accepted' | 'declined') {
+    try {
+      await request(`/learning-requests/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status })
+      });
+
+      await loadRequests();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to update request.');
+    }
+  }
+
+  useEffect(() => {
+    void loadRequests();
+  }, []);
+
+  if (loading) return <main className="page-container">Loading requests...</main>;
+
+  return (
+    <main className="page-container">
+      <h1>Learning Requests</h1>
+      <p>Manage requests from people interested in learning your skills.</p>
+
+      {error && <p role="alert" className="error-message">{error}</p>}
+
+      <section>
+        <h2>Incoming Requests</h2>
+
+        {incoming.length === 0 ? (
+          <p>You have no incoming learning requests.</p>
+        ) : incoming.map(item => (
+          <article className="details-card" key={item.id}>
+            <h3>{item.learner_username} wants to learn {item.skill_name}</h3>
+            <p>{item.message || 'No message provided.'}</p>
+            <p>Status: {item.status}</p>
+
+            {item.status === 'pending' && (
+              <div className="details-actions">
+                <button
+                  className="primary-button"
+                  onClick={() => updateRequest(item.id, 'accepted')}
+                >
+                  Accept
+                </button>
+                <button
+                  className="danger-button"
+                  onClick={() => updateRequest(item.id, 'declined')}
+                >
+                  Decline
+                </button>
+              </div>
+            )}
+          </article>
+        ))}
+      </section>
+
+      <section>
+        <h2>Outgoing Requests</h2>
+
+        {outgoing.length === 0 ? (
+          <p>You have not sent any learning requests.</p>
+        ) : outgoing.map(item => (
+          <article className="details-card" key={item.id}>
+            <h3>{item.skill_name} — {item.creator_username}</h3>
+            <p>{item.message || 'No message provided.'}</p>
+            <p>Status: {item.status}</p>
+          </article>
+        ))}
+      </section>
+    </main>
+  );
+}
