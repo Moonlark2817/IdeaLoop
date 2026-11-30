@@ -30,5 +30,21 @@ export function createUserRoutes(db: Kysely<Database>, secret: string) {
   const skills = createUserSkillController(db);
   users.get('/:id/skills', skills.list);
   users.put('/:id/skills', mutationLimit, authenticate, skills.replace);
+  users.get('/skills/catalog', skills.catalog);
+  users.post(
+    '/skills/catalog',
+    mutationLimit,
+    authenticate,
+    skills.createCatalogSkill
+  );
+
+  users.get('/:id/skills', skills.list);
+  users.put(
+    '/:id/skills',
+    mutationLimit,
+    authenticate,
+    skills.replace
+  );
+
   return { users, auth };
 }

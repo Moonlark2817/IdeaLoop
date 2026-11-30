@@ -14,6 +14,12 @@ interface Skill {
   is_open_to_teach: boolean;
 }
 
+interface CatalogSkill {
+  id: number;
+  name: string;
+  category: string;
+}
+
 type PublicUser = Omit<User, "email"> & { email?: string };
 
 export function MyProfile() {
@@ -44,6 +50,10 @@ export default function Profile() {
   const [requestFeedback, setRequestFeedback] = useState('');
   const [sendingSkill, setSendingSkill] = useState<number | null>(null);
 
+  const [catalogSkills, setCatalogSkills] = useState<CatalogSkill[]>([]);
+  const [newSkillName, setNewSkillName] = useState('');
+  const [newSkillCategory, setNewSkillCategory] = useState('General');
+
   useEffect(() => {
     if (!id) return;
     let cancelled = false;
@@ -53,15 +63,20 @@ export default function Profile() {
 
     Promise.all([
       request<{ user: PublicUser }>(`/users/${id}`),
-      request<{ skills: Skill[] }>(`/users/${id}/skills`)
+      request<{ skills: Skill[] }>(`/users/${id}/skills`),
+      request<{ skills: CatalogSkill[] }>('/users/skills/catalog')
     ])
-      .then(([userData, skillData]) => {
+      .then(([userData, skillData, catalogData]) => {
         if (cancelled) return;
+
         setProfile(userData.user);
         setSkills(skillData.skills);
+        setCatalogSkills(catalogData.skills);
       })
       .catch((err) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : "Unable to load profile.");
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : 'Unable to load profile.');
+        }
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -157,6 +172,59 @@ export default function Profile() {
       );
     } finally {
       setSendingSkill(null);
+    }
+  }
+
+  async function addSkill() {
+    const name = newSkillName.trim();
+
+    if (!name) {
+      setSaveError('Enter a skill name.');
+      return;
+    }
+
+    setSaveError('');
+
+    try {
+      const result = await request<{ skill: CatalogSkill }>(
+        '/users/skills/catalog',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            name,
+            category: newSkillCategory.trim() || 'General'
+          })
+        }
+      );
+
+      const skill = result.skill;
+
+      if (skillDraft.some(existing => existing.id === skill.id)) {
+        setSaveError('You already have this skill on your profile.');
+        return;
+      }
+
+      setSkillDraft(current => [
+        ...current,
+        {
+          ...skill,
+          proficiency_level: null,
+          is_open_to_teach: false
+        }
+      ]);
+
+      setCatalogSkills(current =>
+        current.some(existing => existing.id === skill.id)
+          ? current
+          : [...current, skill]
+      );
+
+      setNewSkillName('');
+      setNewSkillCategory('General');
+    } catch (err) {
+      setSaveError(
+        err instanceof Error ? err.message : 'Unable to add skill.'
+      );
     }
   }
 
@@ -259,6 +327,37 @@ export default function Profile() {
           </div>
 
           <h2>Skills</h2>
+          <div className="add-skill-section">
+            <h3>Add a Skill</h3>
+            
+            <label htmlFor="newSkillName">Skill Name</label>
+            <input
+              id="newSkillName"
+              type="text"
+              maxLength={50}
+              placeholder="Example: Python"
+              value={newSkillName}
+              onChange={e => setNewSkillName(e.target.value)}
+            />
+
+            <label htmlFor="newSkillCategory">Category</label>
+            <input
+              id="newSkillCategory"
+              type="text"
+              maxLength={50}
+              placeholder="Example: Programming"
+              value={newSkillCategory}
+              onChange={e => setNewSkillCategory(e.target.value)}
+            />
+
+            <button
+              type="button"
+              onClick={addSkill}
+              disabled={!newSkillName.trim() || saving}
+            >
+              Add Skill
+            </button>
+          </div>
           {skillDraft.length === 0 ? (
             <p>No skills listed.</p>
           ) : (

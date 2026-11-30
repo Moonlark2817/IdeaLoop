@@ -3,6 +3,7 @@ import type { Kysely } from 'kysely';
 import type { Database } from '../db/types.js';
 import { HttpError } from '../middleware/httpError.js';
 import * as validate from './userValidation.js';
+import { sql } from 'kysely';
 
 
 const LEVELS = ['Beginner', 'Intermediate', 'Advanced', 'Expert'] as const;
@@ -81,5 +82,65 @@ export function createUserSkillController(db: Kysely<Database>) {
     res.json({ skills: await fetchSkills(id) });
   };
 
-  return { list, replace };
+  const catalog: RequestHandler = async (_req, res) => {
+    const skills = await db
+      .selectFrom('skills')
+      .select(['id', 'name', 'category'])
+      .orderBy('name')
+      .execute();
+    
+    res.json({ skills });
+  };
+  
+  const createCatalogSkill: RequestHandler = async (req, res) => {
+    const name =
+      typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+    
+    const category =
+      typeof req.body?.category === 'string'
+        ? req.body.category.trim()
+        : 'General';
+
+  if (!name || name.length > 50) {
+    throw new HttpError(400, 'Skill name must be between 1 and 50 characters');
+  }
+
+  if (!category || category.length > 50) {
+    throw new HttpError(400, 'Category must be between 1 and 50 characters');
+  }
+
+  const existing = await db
+    .selectFrom('skills')
+    .selectAll()
+    .where(sql<string>`lower(name)`, '=', name.toLowerCase())
+    .executeTakeFirst();
+
+  if (existing) {
+    return res.json({ skill: existing });
+  }
+
+  try {
+    const skill = await db
+      .insertInto('skills')
+      .values({ name, category })
+      .returningAll()
+      .executeTakeFirstOrThrow();
+
+    return res.status(201).json({ skill });
+  } catch (error) {
+    if ((error as { code?: string })?.code === '23505') {
+      const skill = await db
+        .selectFrom('skills')
+        .selectAll()
+        .where(sql<string>`lower(name)`, '=', name.toLowerCase())
+        .executeTakeFirst();
+
+      if (skill) return res.json({ skill });
+    }
+
+    throw error;
+  }
+};
+
+  return { list, replace, catalog, createCatalogSkill };
 }
