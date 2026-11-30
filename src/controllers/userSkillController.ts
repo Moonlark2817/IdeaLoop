@@ -1,9 +1,8 @@
 import type { RequestHandler } from 'express';
-import type { Kysely } from 'kysely';
 import type { Database } from '../db/types.js';
 import { HttpError } from '../middleware/httpError.js';
 import * as validate from './userValidation.js';
-import { sql } from 'kysely';
+import { sql, type Kysely } from 'kysely';
 
 
 const LEVELS = ['Beginner', 'Intermediate', 'Advanced', 'Expert'] as const;
