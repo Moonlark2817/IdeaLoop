@@ -29,6 +29,32 @@ npm run dev
 
 The API listens on `PORT` (default `5000`). `DATABASE_URL` is required. `NODE_ENV` must be `development`, `test`, or `production`. The API requires `JWT_SECRET`; migrations do not require it. AWS S3 storage is optional and disabled by default; see [object storage setup](docs/object-storage.md).
 
+## Production environment (#72)
+
+Configure these values on the backend service after cloud hosting and PostgreSQL are ready.
+
+| Setting | Production value |
+| --- | --- |
+| `NODE_ENV` | `production` |
+| `PORT` | Use the platform-injected port. If the platform requires a fixed port, set and route to `5000`. |
+| `DATABASE_URL` | Store the production PostgreSQL connection string in the host's secret store. Follow the database provider's TLS requirements and confirm the connection supports both migrations and application queries. |
+| `JWT_SECRET` | Generate 32 random bytes encoded as hex with the command above. Store the value in the host's secret store and keep it stable across deploys so existing tokens stay valid. The API requires it, and the migration runner can run without it. |
+| `S3_ENABLED` | Leave disabled. The project media API writes to local disk. If the release needs images to survive redeploys, provide persistent storage for the backend's `uploads/` directory or integrate S3 separately. |
+
+The frontend build uses no database credentials, JWT secret, or AWS keys.
+`API_PROXY_TARGET` configures the local Vite development server. In production,
+configure the frontend host to forward same-origin `/api` requests to Express
+before the SPA fallback. If the release serves uploaded images, forward
+`/uploads` to Express as well.
+
+During backend deployment, run `npm run db:migrate` from the repository root
+with access to the production database and the source migration files and
+dependencies. After startup, verify that `GET /api/health` and
+`GET /api/health/ready` return HTTP 200 on the deployed backend. During frontend
+deployment, call `GET /api/health` through the frontend origin and verify the
+response is the backend's JSON health payload. Record the variable names and
+verification results on the issue and keep secret values in the host's secret store.
+
 ## Commands
 
 | Command | Purpose |
@@ -72,7 +98,7 @@ src/
   tests/                     Configuration, HTTP, and database integration tests
 ```
 
-User CRUD and basic registration/login are implemented. Request endpoints, uploads, password recovery, and email verification remain future work. The React frontend is in `client/` and uses a development API proxy; see below.
+User CRUD, registration, login, and the project image API are implemented. Request endpoints, password recovery, and email verification remain future work. The React frontend is in `client/` and uses a development API proxy; see below.
 
 ## Database
 
@@ -281,8 +307,8 @@ server failures. Browser artifacts are ignored by Git.
 `npm run client:build` writes `client/dist/`. Production hosting must serve those
 assets and route `/api` to the Express backend on the same origin. Route other
 non-asset URLs to `client/dist/index.html` for browser-router deep links; do not
-route unknown API requests to the SPA. The Vite proxy is development-only. Hosting
-and deployment are intentionally not configured by this change.
+route unknown API requests to the SPA. See [production environment](#production-environment-72)
+for the backend settings and deployed routing checks.
 
 
 ## Object storage (#47)
@@ -296,9 +322,8 @@ work continues without AWS configuration when storage is disabled.
 
 See [bucket setup, IAM policy, configuration, and service usage](docs/object-storage.md).
 Once your bucket and credentials are configured, `npm run storage:check` verifies
-bucket access without writing or deleting objects. Live AWS access has not been
-verified by automated tests. Project upload endpoints and frontend image controls
-remain the separate image-upload task (#46); no database migration is introduced.
+bucket access without writing or deleting objects. Automated tests use mocked AWS
+calls. The project media API uses local disk storage.
 
 ## Backend regression tests, coverage, and CI (#52, #73)
 
