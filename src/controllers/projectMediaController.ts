@@ -9,12 +9,6 @@ import { HttpError } from '../middleware/httpError.js';
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
-const uploadDirectory = resolve(
-  process.cwd(),
-  'uploads',
-  'project-images'
-);
-
 export const uploadProjectImage = multer({
   storage: multer.memoryStorage(),
   limits: {
@@ -79,7 +73,8 @@ function identifyImage(buffer: Buffer): string | null {
   return null;
 }
 
-export function createProjectMediaController(db: Kysely<Database>) {
+export function createProjectMediaController(db: Kysely<Database>, uploadRoot: string) {
+  const uploadDirectory = resolve(uploadRoot, 'project-images');
   const list: RequestHandler = async (req, res) => {
     const projectId = Number(req.params.id);
 

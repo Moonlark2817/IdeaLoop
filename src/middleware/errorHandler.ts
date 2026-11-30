@@ -45,7 +45,7 @@ export function createErrorHandler(
       return;
     }
 
-    if (candidate?.code === 'LIMIT_UNEXPECTED_FILE') {
+    if (candidate?.code === 'LIMIT_UNEXPECTED_FILE' || candidate?.code === 'LIMIT_FILE_COUNT') {
       res.status(400).json({
         error: {
           message: 'Only one image can be uploaded at a time',
