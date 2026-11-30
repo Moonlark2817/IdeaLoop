@@ -388,3 +388,20 @@ blockquote { margin: 8px 0; padding: 8px 12px; border-left: 4px solid var(--mat)
 @media (prefers-reduced-motion: reduce) {
   button, .primary-button, .secondary-button, .danger-button, .nav-button { transition: none; }
 }
+
+/* Project Details Image Gallery */
+.project-media-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.project-gallery-image {
+  display: block;
+  width: 100%;
+  height: 240px;
+  object-fit: contain;
+  border: 2px solid var(--line);
+  background: var(--mat-pale);
+}
