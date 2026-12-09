@@ -266,3 +266,156 @@ test('project form validates whitespace and preserves data after a failed save',
       options?.method === 'POST'
   )).toBe(true);
 });
+
+
+test('retries saving project associations without creating a duplicate project', async () => {
+  sessionStorage.setItem(tokenKey, 'token');
+
+  let associationAttempts = 0;
+
+  const fetcher = vi.spyOn(globalThis, 'fetch')
+    .mockImplementation(async (input, options) => {
+      const url = String(input);
+      const method = options?.method || 'GET';
+
+      if (url.endsWith('/users/me')) {
+        return jsonResponse({
+          user: { id: 1, username: 'Alice' }
+        });
+      }
+
+      if (url.endsWith('/projects/tags/catalog')) {
+        return jsonResponse({ tags: [] });
+      }
+
+      if (url.endsWith('/users/skills/catalog')) {
+        return jsonResponse({ skills: [] });
+      }
+
+      if (url.endsWith('/projects') && method === 'POST') {
+        return jsonResponse({
+          project: {
+            ...project,
+            title: 'My work',
+            description: 'Details',
+            project_url: null
+          }
+        }, 201);
+      }
+
+      if (
+        url.endsWith('/projects/1') &&
+        (method === 'PUT' || method === 'PATCH')
+      ) {
+        return jsonResponse({
+          project: {
+            ...project,
+            title: 'My work',
+            description: 'Details',
+            project_url: null
+          }
+        });
+      }
+
+      if (
+        url.endsWith('/projects/1/tags') &&
+        method === 'PUT'
+      ) {
+        associationAttempts++;
+
+        if (associationAttempts === 1) {
+          return jsonResponse({
+            error: { message: 'Try later' }
+          }, 503);
+        }
+
+        return jsonResponse({
+          tags: [],
+          skills: []
+        });
+      }
+
+      return jsonResponse({
+        error: { message: 'Unexpected request' }
+      }, 404);
+    });
+
+  render(
+    <MemoryRouter initialEntries={['/projects/new']}>
+      <AuthProvider>
+        <Routes>
+          <Route
+            path="/projects/new"
+            element={<ProjectForm />}
+          />
+          <Route
+            path="/projects/:id"
+            element={<p>Project saved successfully</p>}
+          />
+        </Routes>
+      </AuthProvider>
+    </MemoryRouter>
+  );
+
+  await waitFor(() => {
+    expect(
+      screen.getByRole('button', {
+        name: 'Create Project'
+      })
+    ).toBeEnabled();
+  });
+
+  await userEvent.type(
+    screen.getByLabelText('Project Title *'),
+    'My work'
+  );
+
+  await userEvent.type(
+    screen.getByLabelText('Description *'),
+    'Details'
+  );
+
+  await userEvent.click(
+    screen.getByRole('button', {
+      name: 'Create Project'
+    })
+  );
+
+  expect(await screen.findByRole('alert'))
+    .toHaveTextContent(
+      'Your project was saved, but its tags and skills could not be saved.'
+    );
+
+  expect(screen.getByLabelText('Project Title *'))
+    .toHaveValue('My work');
+
+  expect(screen.getByLabelText('Description *'))
+    .toHaveValue('Details');
+
+  await userEvent.click(
+    screen.getByRole('button', {
+      name: 'Retry Saving Project'
+    })
+  );
+
+  expect(
+    await screen.findByText('Project saved successfully')
+  ).toBeInTheDocument();
+
+  const createRequests = fetcher.mock.calls.filter(
+    ([input, options]) =>
+      String(input).endsWith('/projects') &&
+      options?.method === 'POST'
+  );
+
+  const updateRequests = fetcher.mock.calls.filter(
+    ([input, options]) =>
+      String(input).endsWith('/projects/1') &&
+      (options?.method === 'PUT' ||
+        options?.method === 'PATCH')
+  );
+
+  expect(createRequests).toHaveLength(1);
+  expect(updateRequests).toHaveLength(1);
+  expect(associationAttempts).toBe(2);
+});

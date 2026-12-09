@@ -44,17 +44,26 @@ export default function ProjectImageUpload({
       return;
     }
 
+    if (file.size === 0) {
+      setError("The selected image is empty. Choose another image.");
+      event.target.value = "";
+      return;
+    }
+
     if (file.size > MAX_FILE_SIZE) {
       setError("Image must be 5 MB or smaller.");
       event.target.value = "";
       return;
     }
 
+
     setImage(file);
     setPreview(URL.createObjectURL(file));
   }
 
   async function handleUpload() {
+    if (uploading) return;
+
     if (!image) {
       setError("Please select an image first.");
       return;

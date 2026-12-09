@@ -23,9 +23,32 @@ export async function request<T>(endpoint: string, options: RequestInit = {}): P
       sessionStorage.removeItem(tokenKey);
       window.dispatchEvent(new Event('session-expired'));
     }
-    throw new ApiError(response.status, data?.error?.message || `Request failed (${response.status}). Please try again.`);
+    const message = data?.error?.message;
+
+    throw new ApiError(
+      response.status,
+      typeof message === 'string' && message.trim()
+        ? message
+        : `Request failed (${response.status}). Please try again.`
+    );
   }
-  return response.status === 204 ? undefined as T : response.json();
+
+  if (response.status === 204) {
+    return undefined as T;
+  }
+
+  try {
+    return await response.json();
+  } catch (error) {
+    if ((error as { name?: string })?.name === 'AbortError') {
+      throw error;
+    }
+
+    throw new ApiError(
+      response.status,
+      'IdeaLoop returned an invalid response. Please try again.'
+    );
+  }
 }
 export const login = (email: string, password: string) => request<{user: User; token: string}>('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) });
 export const register = (username: string, email: string, password: string) => request<{user: User; token: string}>('/auth/register', { method: 'POST', body: JSON.stringify({ username, email, password }) });
