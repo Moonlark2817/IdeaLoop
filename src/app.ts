@@ -5,6 +5,7 @@ import type { Database } from './db/types.js';
 
 import { createUserRoutes } from './routes/userRoutes.js';
 import { createCommentRoutes } from './routes/commentRoutes.js';
+import { createEngagementRoutes, createSavedProjectRoutes } from './routes/engagementRoutes.js';
 import { createProjectRoutes } from './routes/projectRoutes.js';
 import { createLearningRequestRoutes } from './routes/learningRequestRoutes.js';
 
@@ -82,6 +83,12 @@ export function createApp({
       '/api/projects/:projectId/comments',
       createCommentRoutes(users.db, users.jwtSecret)
     );
+
+    app.use(
+      '/api/projects/:projectId/engagement',
+      createEngagementRoutes(users.db, users.jwtSecret)
+    );
+    app.use('/api/saved-projects', createSavedProjectRoutes(users.db, users.jwtSecret));
 
     app.use(
       '/api/projects',
