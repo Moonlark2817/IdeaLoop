@@ -8,12 +8,13 @@ export function createLearningRequestController(db: Kysely<Database>) {
   const create: RequestHandler = async (req, res) => {
     const learnerId = res.locals.userId as number;
     const { creator_id, skill_id, message } = req.body ?? {};
+    const MAX_POSTGRES_INT = 2147483647;
 
-    if (!Number.isInteger(creator_id) || creator_id <= 0) {
+    if (!Number.isSafeInteger(creator_id) || creator_id <= 0 || creator_id > MAX_POSTGRES_INT) {
       throw new HttpError(400, 'A valid creator_id is required');
     }
 
-    if (!Number.isInteger(skill_id) || skill_id <= 0) {
+    if (!Number.isSafeInteger(skill_id) || skill_id <= 0 || skill_id > MAX_POSTGRES_INT) {
       throw new HttpError(400, 'A valid skill_id is required');
     }
 
@@ -52,16 +53,31 @@ export function createLearningRequestController(db: Kysely<Database>) {
       throw new HttpError(409, 'You already have a pending request for this skill');
     }
 
-    const request = await db
-      .insertInto('learning_requests')
-      .values({
-        learner_id: learnerId,
-        creator_id,
-        skill_id,
-        message: message?.trim() || null,
-      })
-      .returningAll()
-      .executeTakeFirstOrThrow();
+    let request;
+
+    try {
+      request = await db
+        .insertInto('learning_requests')
+        .values({
+          learner_id: learnerId,
+          creator_id,
+          skill_id,
+          message: message?.trim() || null,
+        })
+        .returningAll()
+        .executeTakeFirstOrThrow();
+    } catch (error) {
+      const dbError = error as {
+        code?: string;
+        constraint?: string;
+      };
+
+      if (dbError.code === '23505' && dbError.constraint === 'idx_learning_requests_pending_unique') {
+        throw new HttpError(409, 'You already have a pending request for this skill');
+      }
+
+      throw error;
+    }
 
     res.status(201).json({ request });
   };

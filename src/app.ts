@@ -2,18 +2,13 @@ import express from 'express';
 import { resolve } from 'node:path';
 import type { Kysely } from 'kysely';
 import type { Database } from './db/types.js';
-
 import { createUserRoutes } from './routes/userRoutes.js';
 import { createCommentRoutes } from './routes/commentRoutes.js';
 import { createProjectRoutes } from './routes/projectRoutes.js';
 import { createLearningRequestRoutes } from './routes/learningRequestRoutes.js';
-
-import {
-  createErrorHandler,
-  notFound,
-} from './middleware/errorHandler.js';
-
+import { createErrorHandler, notFound } from './middleware/errorHandler.js';
 import { createSkillRoutes } from './routes/skillRoutes.js';
+import { createEngagementRoutes, createSavedProjectRoutes } from './routes/engagementRoutes.js';
 
 interface AppOptions {
   uploadRoot?: string;
@@ -32,6 +27,8 @@ export function createApp({
   users,
 }: AppOptions) {
   const app = express();
+
+  app.set('trust proxy', 1);
 
   app.disable('x-powered-by');
 
@@ -86,6 +83,16 @@ export function createApp({
     app.use(
       '/api/learning-requests',
       createLearningRequestRoutes(users.db, users.jwtSecret)
+    );
+
+    app.use(
+      '/api/projects/:projectId/engagement',
+      createEngagementRoutes(users.db, users.jwtSecret)
+    );
+
+    app.use(
+      '/api/saved-projects',
+      createSavedProjectRoutes(users.db, users.jwtSecret)
     );
   }
 
