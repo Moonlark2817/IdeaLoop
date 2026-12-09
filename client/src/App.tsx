@@ -22,6 +22,7 @@ export function AppRoutes() {
     <Route path="/projects/:id" element={<ProjectDetails />} /><Route path="/projects/:id/edit" element={<Protected><ProjectForm key="edit" /></Protected>} />
     <Route path="/learning-requests" element={<Protected><LearningRequests /></Protected>} />
     <Route path="/community" element={<Community />} />
+    <Route path="/saved" element={<Protected><SavedProjects /></Protected>} />
     <Route path="*" element={<main className="page-container"><h1>Page not found</h1><Link to="/projects">Back to projects</Link></main>} />
     </Routes></div></AuthProvider>;
 }

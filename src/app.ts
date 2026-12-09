@@ -14,6 +14,11 @@ import {
 } from './middleware/errorHandler.js';
 
 import { createSkillRoutes } from './routes/skillRoutes.js';
+import {
+  createEngagementRoutes,
+  createSavedProjectRoutes,
+} from './routes/engagementRoutes.js';
+
 
 interface AppOptions {
   uploadRoot?: string;
@@ -86,6 +91,16 @@ export function createApp({
     app.use(
       '/api/learning-requests',
       createLearningRequestRoutes(users.db, users.jwtSecret)
+    );
+
+    app.use(
+      '/api/projects/:projectId/engagement',
+      createEngagementRoutes(users.db, users.jwtSecret)
+    );
+
+    app.use(
+      '/api/saved-projects',
+      createSavedProjectRoutes(users.db, users.jwtSecret)
     );
   }
 
