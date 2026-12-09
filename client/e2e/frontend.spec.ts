@@ -5,8 +5,23 @@ test('complete authenticated project and threaded comment lifecycle', async ({pa
  await page.getByRole('link',{name:'Sign up',exact:true}).click();
  await page.getByLabel('Username').fill(`alice${suffix}`); await page.getByLabel('Email',{exact:true}).fill(email); await page.getByLabel('Password',{exact:true}).fill(password); await page.getByLabel('Confirm password',{exact:true}).fill(password); await page.getByRole('button',{name:'Sign up',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Create a Project'})).toBeVisible();
+ await page.getByRole('group', { name: 'Project Tags' }).getByRole('checkbox', { name: 'Photography', exact: true }).check();
+ await page.getByRole('group', { name: 'Project Skills' }).getByRole('checkbox', { name: /^Photography/ }).check();
+ await page.getByRole('button', { name: '+ Add tag' }).click();
+ await page.getByLabel('Tag name').fill('Campus Zine');
+ await page.getByRole('button', { name: 'Save tag' }).click();
+ await expect(page.getByRole('checkbox', { name: 'Campus Zine' })).toBeChecked();
+ await page.getByRole('button', { name: '+ Add skill' }).click();
+ await page.getByLabel('Skill name').fill('Zine Layout');
+ await page.getByLabel('Skill category (optional)').fill('Publishing');
+ await page.getByRole('button', { name: 'Save skill' }).click();
+ await expect(page.getByRole('checkbox', { name: /Zine Layout/ })).toBeChecked();
  await page.getByLabel('Project Title *',{exact:true}).fill('Browser project'); await page.getByLabel('Description *',{exact:true}).fill('A real API project'); await page.getByRole('button',{name:'Create Project',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Browser project'})).toBeVisible(); const projectUrl = page.url();
+ await expect(page.getByRole('heading', { name: 'Project Tags' })).toBeVisible();
+ await expect(page.getByRole('heading', { name: 'Project Skills' })).toBeVisible();
+ await expect(page.getByText('Campus Zine', { exact: true })).toBeVisible();
+ await expect(page.getByText(/Zine Layout/)).toBeVisible();
 
 // Check that a project saved through the API appears in the community feed.
 await page.goto('/projects');

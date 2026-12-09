@@ -40,9 +40,25 @@ export function createProjectTagController(db: Kysely<Database>) {
     res.json({ tags });
   };
 
+  const createCatalogTag: RequestHandler = async (req, res) => {
+    const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+    if (!name || name.length > 50) {
+      throw new HttpError(400, 'Tag name must be between 1 and 50 characters');
+    }
 
+    const tag = await db.insertInto('tags').values({ name })
+      .onConflict(conflict => conflict.column('name').doNothing())
+      .returning(['id', 'name']).executeTakeFirst();
 
+    if (tag) {
+      res.status(201).json({ tag });
+      return;
+    }
 
+    const existing = await db.selectFrom('tags').select(['id', 'name'])
+      .where('name', '=', name).executeTakeFirstOrThrow();
+    res.json({ tag: existing });
+  };
   // GET /api/projects/:id/tags
   const list: RequestHandler = async (req, res) => {
     const id = projectId(req.params.id);
@@ -186,6 +202,6 @@ export function createProjectTagController(db: Kysely<Database>) {
     res.json(await fetchAssociations(id));
   };
 
-    return { catalog, list, replace };
+    return { catalog, createCatalogTag, list, replace };
 
 }

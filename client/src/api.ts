@@ -122,6 +122,17 @@ export const getAvailableProjectTags = (signal?: AbortSignal) =>
 export const getAvailableSkills = (signal?: AbortSignal) =>
   request<{ skills: ProjectSkill[] }>('/users/skills/catalog', { signal });
 
+export const addProjectTag = (name: string) =>
+  request<{ tag: ProjectTag }>('/projects/tags/catalog', {
+    method: 'POST',
+    body: JSON.stringify({ name }),
+  });
+
+export const addCatalogSkill = (name: string, category: string) =>
+  request<{ skill: ProjectSkill }>('/users/skills/catalog', {
+    method: 'POST',
+    body: JSON.stringify({ name, category }),
+  });
 
 export const getProjectTags = (id: string, signal?: AbortSignal) =>
   request<ProjectAssociations>(`/projects/${id}/tags`, { signal });
