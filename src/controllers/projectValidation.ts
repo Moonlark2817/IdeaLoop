@@ -48,7 +48,7 @@ export function projectInput(body: unknown, partial = false) {
 
 /** Optional discovery filters; pagination retains the shared API validation. */
 export function projectDiscovery(query: Record<string, unknown>) {
-  const fields = ['q', 'sort', 'seeking_collaborators', 'limit', 'offset'];
+  const fields = ['q', 'sort', 'seeking_collaborators', 'user_id', 'limit', 'offset'];
   if (Object.keys(query).some(key => fields.some(field => key.startsWith(`${field}[`)))) {
     throw new HttpError(400, 'Discovery parameters must be single values');
   }
@@ -61,7 +61,12 @@ export function projectDiscovery(query: Record<string, unknown>) {
   if (query.seeking_collaborators !== undefined && query.seeking_collaborators !== 'true' && query.seeking_collaborators !== 'false') {
     throw new HttpError(400, 'seeking_collaborators must be true or false');
   }
+  const owner = query.user_id;
+  if (owner !== undefined && (typeof owner !== 'string' || !/^[1-9]\d*$/.test(owner) || Number(owner) > 2147483647)) {
+    throw new HttpError(400, 'user_id must be a positive integer');
+  }
   return {
+    userId: owner === undefined ? undefined : Number(owner),
     q: typeof query.q === 'string' ? query.q.trim() : '',
     sort: query.sort as 'newest' | 'oldest' | undefined,
     seekingCollaborators: query.seeking_collaborators === undefined ? undefined : query.seeking_collaborators === 'true',

@@ -22,6 +22,11 @@ test('complete authenticated project and threaded comment lifecycle', async ({pa
  await expect(page.getByRole('heading', { name: 'Project Skills' })).toBeVisible();
  await expect(page.getByText('Campus Zine', { exact: true })).toBeVisible();
  await expect(page.getByText(/Zine Layout/)).toBeVisible();
+ await page.goto('/profile');
+ const myProjects = page.getByRole('region', { name: 'My Projects' });
+ await expect(myProjects.getByText('Not seeking collaborators')).toBeVisible();
+ await myProjects.getByRole('link', { name: 'Browser project' }).click();
+ await expect(page).toHaveURL(projectUrl);
 
 // Check that a project saved through the API appears in the community feed.
 await page.goto('/projects');

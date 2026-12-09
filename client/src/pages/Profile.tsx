@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import { request, tokenKey, safeUrl } from "../api";
 import { useAuth } from "../auth";
+import ProfileProjects from "../components/ProfileProjects";
 import type { User } from "../types";
 
 const LEVELS = ["Beginner", "Intermediate", "Advanced", "Expert"] as const;
@@ -628,6 +629,7 @@ export default function Profile() {
           </form>
         )}
       </section>
+      <ProfileProjects key={profile.id} userId={profile.id} isOwner={isOwner} />
     </main>
   );
 }
