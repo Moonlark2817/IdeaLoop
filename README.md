@@ -4,6 +4,15 @@ IdeaLoop lets creatives share projects across coding, art, music, writing, and c
 
 This repository contains the Express + TypeScript backend, PostgreSQL schema, and React frontend. Backend source lives in root `src/`; the React frontend lives in `client/`.
 
+The [hosted app](https://idealoop-x0yn.onrender.com/projects) runs on Render. Local development uses the PostgreSQL database configured in your local `.env`, so local and hosted accounts and projects are stored separately.
+
+## What you can do
+
+- Publish, edit, and delete projects with images, tags, and skills. Choose starter catalog entries or add your own from the project form.
+- Search and sort public projects, filter for creators seeking collaborators, and participate through threaded comments, likes, and saves.
+- Browse community profiles and see each creator's published projects and collaboration status. Your own profile shows **My Projects** and links to **Saved projects**.
+- Add skills to your profile and mark them **Open to teach**. To learn from someone, visit their profile and select **Request to Learn** on an offered skill. The **Learning Requests** page shows outgoing requests and lets teachers accept or decline incoming requests.
+
 ## Local setup
 
 Requires Node.js 22 or later and a running PostgreSQL instance.
@@ -47,13 +56,12 @@ configure the frontend host to forward same-origin `/api` requests to Express
 before the SPA fallback. If the release serves uploaded images, forward
 `/uploads` to Express as well.
 
-During backend deployment, run `npm run db:migrate` from the repository root
-with access to the production database and the source migration files and
-dependencies. After startup, verify that `GET /api/health` and
-`GET /api/health/ready` return HTTP 200 on the deployed backend. During frontend
-deployment, call `GET /api/health` through the frontend origin and verify the
-response is the backend's JSON health payload. Record the variable names and
-verification results on the issue and keep secret values in the host's secret store.
+The [Render Blueprint](render.yaml) builds the backend and frontend together.
+Its start command, `npm run db:migrate && npm start`, applies migrations before
+Express starts. Express serves both the React build and the API on one origin.
+After deployment, check the commit marked **Live** in Render, then verify
+`GET /api/health` and `GET /api/health/ready` both return HTTP 200. Check
+`GET /api/projects/tags/catalog` for starter tags such as Photography.
 
 ## Commands
 
@@ -92,13 +100,11 @@ src/
     migrate.ts               Kysely migration runner
     migrations/              Schema and account-identity migrations
     run-sql.ts               Migration SQL execution helper
-  controllers/               User CRUD, login, and input validation
-  routes/                    User and authentication routes
+  controllers/               Account, project, comment, engagement, and learning logic
+  routes/                    Express API routers
   security/                  Password hashing and JWT helpers
   tests/                     Configuration, HTTP, and database integration tests
 ```
-
-User CRUD, registration, login, and the project image API are implemented. Request endpoints, password recovery, and email verification remain future work. The React frontend is in `client/` and uses a development API proxy; see below.
 
 ## Database
 
@@ -112,6 +118,9 @@ psql -d idealoop_db -f db/seed.sql
 
 Seed data assumes a fresh database and uses placeholder password hashes; these users are not usable login accounts. Database types are maintained manually alongside migrations. `updated_at` defaults only set insertion timestamps; future update operations must set it explicitly. Learning requests use `learner_id` and `creator_id` in the actual schema.
 
+Migrations populate the starter tags and skills. The runner supports applying the
+catalog migration to deployments that already applied the pending learning-request
+uniqueness migration.
 
 ## User API
 
@@ -187,7 +196,7 @@ curl -X PATCH http://localhost:5000/api/projects/1 \
   -d '{"is_seeking_collaborators":true,"project_url":"https://example.com"}'
 ```
 
-Use the ID returned by creation in place of `1`. Deleting a project cascades to its media, tag/skill assignments, likes, saves, comments (including replies), and project-linked collaboration requests. Shared tag/skill catalog entries and unrelated projects remain. Media management, tag/skill assignment, and uploads are separate features.
+Use the ID returned by creation in place of `1`. Deleting a project cascades to its media records, tag/skill assignments, likes, saves, comments (including replies), and project-linked collaboration requests. Shared catalog entries remain available.
 
 
 ### Project discovery (#54)
@@ -206,6 +215,7 @@ stored in the URL, so sharing, reloading, and browser back/forward retain them.
 | `q` | Trimmed search text, at most 200 characters; empty text means no search |
 | `sort` | `newest` or `oldest` |
 | `seeking_collaborators` | `true` or `false`; omit to include both |
+| `user_id` | Positive creator ID; used by profile project lists |
 
 Search is a case-insensitive literal substring match across title OR description.
 Percent signs, underscores, and backslashes are literal characters, not wildcard
@@ -222,8 +232,29 @@ An exactly full final page correctly returns `has_more: false`.
 curl 'http://localhost:5000/api/projects?q=art&sort=newest&seeking_collaborators=true&limit=20&offset=0'
 ```
 
-No database migration is needed. Discovery does not include tag/skill filters,
-recommendations, popularity ranking, or uploads.
+### Catalogs, media, and engagement
+
+| Method | Endpoint | Access and behavior |
+| --- | --- | --- |
+| GET | `/api/projects/tags/catalog`, `/api/users/skills/catalog` | Public catalogs |
+| POST | `/api/projects/tags/catalog`, `/api/users/skills/catalog` | Signed-in users can add a tag by name or a skill by name and optional category |
+| GET / PUT | `/api/projects/:id/tags` | Public read; the owner can replace associations using `tag_ids` and `skill_ids` |
+| GET / POST | `/api/projects/:id/media` | Public image list; owner upload uses the multipart field `image` for JPEG, PNG, WebP, or GIF up to 5 MiB |
+| GET | `/api/projects/:id/engagement` | Public counts, plus the viewer's like and save state when signed in |
+| PUT / DELETE | `/api/projects/:id/engagement/like`, `/api/projects/:id/engagement/save` | Signed-in users add or remove their own like or save |
+| GET | `/api/saved-projects` | Signed-in user's saved projects, paginated |
+
+### Learning Requests API
+
+All endpoints require a Bearer token. A request targets a skill on another member's
+profile that is marked **Open to teach**. Only the recipient may resolve a pending
+request. The database enforces one pending request per learner, teacher, and skill.
+
+| Method | Endpoint | Behavior |
+| --- | --- | --- |
+| POST | `/api/learning-requests` | Create with `creator_id`, `skill_id`, and an optional `message` |
+| GET | `/api/learning-requests/incoming`, `/api/learning-requests/outgoing` | List the signed-in user's requests |
+| PATCH | `/api/learning-requests/:id` | Set `status` to `accepted` or `declined` |
 
 ## Comment API
 
@@ -304,11 +335,10 @@ Browser tests cover authentication, project CRUD, comment threads, permissions,
 confirmation cancellation, session expiry, direct routes, mobile navigation, and
 server failures. Browser artifacts are ignored by Git.
 
-`npm run client:build` writes `client/dist/`. Production hosting must serve those
-assets and route `/api` to the Express backend on the same origin. Route other
-non-asset URLs to `client/dist/index.html` for browser-router deep links; do not
-route unknown API requests to the SPA. See [production environment](#production-environment-72)
-for the backend settings and deployed routing checks.
+`npm run client:build` writes `client/dist/`. In production, the Express service
+serves that build and handles browser-router deep links. API requests use the
+same origin. See [production environment](#production-environment-72) for the
+Render startup command and deployment checks.
 
 
 ## Object storage (#47)
