@@ -13,6 +13,8 @@ import { up as projectsMigration } from '../db/migrations/002_projects_media.js'
 import { up as engagementMigration } from '../db/migrations/003_engagement.js';
 import { up as requestsMigration } from '../db/migrations/004_requests.js';
 import { up as identityMigration } from '../db/migrations/005_user_identity.js';
+import { up as seedCatalogs } from '../db/migrations/006_seed_skills_tags.js';
+import { up as expandCatalogs } from '../db/migrations/007_expand_project_catalogs.js';
 
 
 const secret = 'isolated-browser-test-secret-at-least-32-characters';
@@ -43,7 +45,7 @@ const secret = 'isolated-browser-test-secret-at-least-32-characters';
 
 
 async function start() {
- for (const migrate of [usersMigration, projectsMigration, engagementMigration, requestsMigration, identityMigration]) await migrate(db);
+ for (const migrate of [usersMigration, projectsMigration, engagementMigration, requestsMigration, identityMigration, seedCatalogs, expandCatalogs]) await migrate(db);
  const app = createApp({checkDatabase: async () => {await sql`select 1`.execute(db);}, users:{db,jwtSecret:secret}});
  const server = app.listen(5001, '127.0.0.1', () => console.log('Isolated browser API listening on 5001'));
  async function stop() {server.close(async () => {await db.destroy(); process.exit(0);});}

@@ -7,6 +7,8 @@ import {
   safeUrl,
   getAvailableProjectTags,
   getAvailableSkills,
+  addProjectTag,
+  addCatalogSkill,
   getProjectTags,
   saveProjectTags,
   type ProjectTag,
@@ -42,6 +44,11 @@ export default function ProjectForm() {
 
   const [catalogLoading, setCatalogLoading] = useState(true);
   const [catalogError, setCatalogError] = useState("");
+  const [adding, setAdding] = useState<"tag" | "skill" | null>(null);
+  const [newName, setNewName] = useState("");
+  const [newCategory, setNewCategory] = useState("");
+  const [addError, setAddError] = useState("");
+  const [addPending, setAddPending] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -156,10 +163,74 @@ export default function ProjectForm() {
     }));
   }
 
+  function openCatalogEntry(kind: "tag" | "skill") {
+    setAdding(kind);
+    setNewName("");
+    setNewCategory("");
+    setAddError("");
+  }
+
+  async function saveCatalogEntry() {
+    const name = newName.trim();
+    if (!adding || !name || addPending) return;
+    const selected = adding === "tag" ? selectedTagIds : selectedSkillIds;
+    if (selected.length >= 100) {
+      setAddError("Deselect an option before adding another.");
+      return;
+    }
+    setAddPending(true);
+    setAddError("");
+    try {
+      if (adding === "tag") {
+        const { tag } = await addProjectTag(name);
+        setAvailableTags(current => current.some(item => item.id === tag.id) ? current : [...current, tag]);
+        setSelectedTagIds(current => current.includes(tag.id) ? current : [...current, tag.id]);
+      } else {
+        const { skill } = await addCatalogSkill(name, newCategory.trim() || "General");
+        setAvailableSkills(current => current.some(item => item.id === skill.id) ? current : [...current, skill]);
+        setSelectedSkillIds(current => current.includes(skill.id) ? current : [...current, skill.id]);
+      }
+      setAdding(null);
+    } catch (error) {
+      setAddError(error instanceof Error ? error.message : "Unable to add this option.");
+    } finally {
+      setAddPending(false);
+    }
+  }
+
+  function renderCatalogEntry(kind: "tag" | "skill") {
+    const label = kind === "tag" ? "Tag" : "Skill";
+    if (adding !== kind) {
+      return <button type="button" disabled={addPending || saving}
+        onClick={() => openCatalogEntry(kind)}>+ Add {kind}</button>;
+    }
+    return (
+      <div onKeyDown={event => {
+        if (event.key === "Enter" && event.target instanceof HTMLInputElement) {
+          event.preventDefault();
+          void saveCatalogEntry();
+        }
+      }}>
+        <label>{label} name
+          <input value={newName} maxLength={50} disabled={addPending}
+            onChange={event => setNewName(event.target.value)} />
+        </label>
+        {kind === "skill" && <label>Skill category (optional)
+          <input value={newCategory} maxLength={50} disabled={addPending}
+            onChange={event => setNewCategory(event.target.value)} />
+        </label>}
+        <button type="button" disabled={!newName.trim() || addPending}
+          onClick={() => void saveCatalogEntry()}>{addPending ? "Adding…" : `Save ${kind}`}</button>
+        <button type="button" disabled={addPending} onClick={() => setAdding(null)}>Cancel</button>
+        {addError && <p role="alert" className="error-message">{addError}</p>}
+      </div>
+    );
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (saving || !canEdit || catalogLoading || catalogError) return;
+    if (saving || addPending || adding || !canEdit || catalogLoading || catalogError) return;
 
     setError("");
 
@@ -334,6 +405,7 @@ export default function ProjectForm() {
 
           <fieldset className="form-group">
             <legend>Project Tags</legend>
+            {!catalogLoading && !catalogError && renderCatalogEntry("tag")}
             <p className="subtitle">
               Select tags that describe your project.
             </p>
@@ -374,6 +446,7 @@ export default function ProjectForm() {
 
           <fieldset className="form-group">
             <legend>Project Skills</legend>
+            {!catalogLoading && !catalogError && renderCatalogEntry("skill")}
             <p className="subtitle">
               Select skills relevant to your project.
             </p>
@@ -424,7 +497,7 @@ export default function ProjectForm() {
               type="submit"
               className="primary-button"
               disabled={
-                saving || catalogLoading || Boolean(catalogError)
+                saving || addPending || Boolean(adding) || catalogLoading || Boolean(catalogError)
               }
             >
               {saving
