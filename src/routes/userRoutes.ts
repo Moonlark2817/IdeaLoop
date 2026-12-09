@@ -19,6 +19,7 @@ export function createUserRoutes(db: Kysely<Database>, secret: string) {
     windowMs: 15 * 60 * 1000, limit: 60, standardHeaders: 'draft-8', legacyHeaders: false,
     message: { error: { message: 'Too many account changes; try again later' } },
   });
+
   users.post('/', credentialsLimit, controller.create);
   auth.post('/register', credentialsLimit, controller.create);
   auth.post('/login', credentialsLimit, controller.login);
@@ -27,24 +28,18 @@ export function createUserRoutes(db: Kysely<Database>, secret: string) {
   users.get('/:id', controller.get);
   users.patch('/:id', mutationLimit, authenticate, controller.update);
   users.delete('/:id', mutationLimit, authenticate, controller.remove);
+
   const skills = createUserSkillController(db);
+
   users.get('/skills/catalog', skills.catalog);
   users.get('/:id/skills', skills.list);
   users.put('/:id/skills', mutationLimit, authenticate, skills.replace);
-  users.get('/skills/catalog', skills.catalog);
+
   users.post(
     '/skills/catalog',
     mutationLimit,
     authenticate,
     skills.createCatalogSkill
-  );
-
-  users.get('/:id/skills', skills.list);
-  users.put(
-    '/:id/skills',
-    mutationLimit,
-    authenticate,
-    skills.replace
   );
 
   return { users, auth };

@@ -20,18 +20,24 @@ interface CatalogSkill {
   category: string;
 }
 
-interface CatalogSkill {
-  id: number;
-  name: string;
-  category: string;
-}
-
 type PublicUser = Omit<User, "email"> & { email?: string };
 
 export function MyProfile() {
   const { user, loading } = useAuth();
-  if (loading) return <main className="page-container"><p role="status">Loading...</p></main>;
-  return user ? <Navigate to={`/users/${user.id}`} replace /> : <Navigate to="/login" state={{ from: "/profile" }} replace />;
+
+  if (loading) {
+    return (
+      <main className="page-container">
+        <p role="status">Loading...</p>
+      </main>
+    );
+  }
+
+  return user ? (
+    <Navigate to={`/users/${user.id}`} replace />
+  ) : (
+    <Navigate to="/login" state={{ from: "/profile" }} replace />
+  );
 }
 
 export default function Profile() {
@@ -41,8 +47,6 @@ export default function Profile() {
 
   const [profile, setProfile] = useState<PublicUser | null>(null);
   const [skills, setSkills] = useState<Skill[]>([]);
-  const [availableSkills, setAvailableSkills] = useState<CatalogSkill[]>([]);
-  const [selectedSkillId, setSelectedSkillId] = useState("");
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -58,17 +62,18 @@ export default function Profile() {
   const [saveError, setSaveError] = useState("");
   const [saved, setSaved] = useState(false);
 
-  const [requestMessage, setRequestMessage] = useState('');
-  const [requestFeedback, setRequestFeedback] = useState('');
+  const [requestMessage, setRequestMessage] = useState("");
+  const [requestFeedback, setRequestFeedback] = useState("");
   const [sendingSkill, setSendingSkill] = useState<number | null>(null);
 
-  const [catalogSkills, setCatalogSkills] = useState<CatalogSkill[]>([]);
-  const [newSkillName, setNewSkillName] = useState('');
-  const [newSkillCategory, setNewSkillCategory] = useState('General');
+  const [newSkillName, setNewSkillName] = useState("");
+  const [newSkillCategory, setNewSkillCategory] = useState("General");
 
   useEffect(() => {
     if (!id) return;
+
     let cancelled = false;
+
     setLoading(true);
     setError("");
     setEditing(false);
@@ -79,15 +84,17 @@ export default function Profile() {
     ])
       .then(([userData, skillData]) => {
         if (cancelled) return;
-        
+
         setProfile(userData.user);
         setSkills(skillData.skills);
       })
-
-
       .catch((err) => {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Unable to load profile.');
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Unable to load profile."
+          );
         }
       })
       .finally(() => {
@@ -101,6 +108,7 @@ export default function Profile() {
 
   function startEditing() {
     if (!profile) return;
+
     setBio(profile.bio ?? "");
     setAvatarUrl(profile.avatar_url ?? "");
     setSkillDraft(skills.map((skill) => ({ ...skill })));
@@ -113,15 +121,27 @@ export default function Profile() {
     // Load the skill catalog so the owner can add new skills.
     request<{ skills: CatalogSkill[] }>("/skills")
       .then((data) => setCatalog(data.skills))
-      .catch((err) => setCatalogError(err instanceof Error ? err.message : "Unable to load skills."));
+      .catch((err) =>
+        setCatalogError(
+          err instanceof Error
+            ? err.message
+            : "Unable to load skills."
+        )
+      );
   }
 
   function updateSkill(skillId: number, changes: Partial<Skill>) {
-    setSkillDraft((draft) => draft.map((skill) => (skill.id === skillId ? { ...skill, ...changes } : skill)));
+    setSkillDraft((draft) =>
+      draft.map((skill) =>
+        skill.id === skillId ? { ...skill, ...changes } : skill
+      )
+    );
   }
 
   function removeSkill(skillId: number) {
-    setSkillDraft((draft) => draft.filter((skill) => skill.id !== skillId));
+    setSkillDraft((draft) =>
+      draft.filter((skill) => skill.id !== skillId)
+    );
   }
 
   async function handleSave(event: FormEvent) {
@@ -147,24 +167,30 @@ export default function Profile() {
 
     try {
       // Empty fields clear the value on the backend.
-      const userData = await request<{ user: User }>(`/users/${profile.id}`, {
-        method: "PATCH",
-        body: JSON.stringify({
-          bio: bio.trim() || null,
-          avatar_url: avatarUrl.trim() || null
-        })
-      });
+      const userData = await request<{ user: User }>(
+        `/users/${profile.id}`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({
+            bio: bio.trim() || null,
+            avatar_url: avatarUrl.trim() || null
+          })
+        }
+      );
 
-      const skillData = await request<{ skills: Skill[] }>(`/users/${profile.id}/skills`, {
-        method: "PUT",
-        body: JSON.stringify({
-          skills: skillDraft.map((skill) => ({
-            skill_id: skill.id,
-            proficiency_level: skill.proficiency_level,
-            is_open_to_teach: skill.is_open_to_teach
-          }))
-        })
-      });
+      const skillData = await request<{ skills: Skill[] }>(
+        `/users/${profile.id}/skills`,
+        {
+          method: "PUT",
+          body: JSON.stringify({
+            skills: skillDraft.map((skill) => ({
+              skill_id: skill.id,
+              proficiency_level: skill.proficiency_level,
+              is_open_to_teach: skill.is_open_to_teach
+            }))
+          })
+        }
+      );
 
       setProfile(userData.user);
       setSkills(skillData.skills);
@@ -176,7 +202,11 @@ export default function Profile() {
       setEditing(false);
       setSaved(true);
     } catch (err) {
-      setSaveError(err instanceof Error ? err.message : "Unable to save profile.");
+      setSaveError(
+        err instanceof Error
+          ? err.message
+          : "Unable to save profile."
+      );
     } finally {
       setSaving(false);
     }
@@ -185,16 +215,18 @@ export default function Profile() {
   async function sendLearningRequest(skillId: number) {
     if (!profile || sendingSkill !== null || isOwner) return;
 
-    setRequestFeedback('');
+    setRequestFeedback("");
 
     if (!auth.user) {
-      setRequestFeedback('Please sign in to send a learning request.');
+      setRequestFeedback(
+        "Please sign in to send a learning request."
+      );
       return;
     }
 
     if (requestMessage.trim().length > 2000) {
       setRequestFeedback(
-        'Your message cannot exceed 2000 characters.'
+        "Your message cannot exceed 2000 characters."
       );
       return;
     }
@@ -202,8 +234,8 @@ export default function Profile() {
     setSendingSkill(skillId);
 
     try {
-      await request('/learning-requests', {
-        method: 'POST',
+      await request("/learning-requests", {
+        method: "POST",
         body: JSON.stringify({
           creator_id: profile.id,
           skill_id: skillId,
@@ -211,47 +243,82 @@ export default function Profile() {
         })
       });
 
-      setRequestFeedback('Learning request sent successfully!');
-      setRequestMessage('');
+      setRequestFeedback("Learning request sent successfully!");
+      setRequestMessage("");
     } catch (err) {
       setRequestFeedback(
-        err instanceof Error ? err.message : 'Unable to send request.'
+        err instanceof Error
+          ? err.message
+          : "Unable to send request."
       );
     } finally {
       setSendingSkill(null);
     }
   }
 
+  // Add an existing skill from the catalog to the profile draft.
+  function addExistingSkill() {
+    if (!newSkillId || saving || !isOwner) return;
+
+    setSaveError("");
+
+    const skill = catalog.find(
+      (item) => item.id === Number(newSkillId)
+    );
+
+    if (!skill) {
+      setSaveError("Please select a valid skill.");
+      return;
+    }
+
+    if (skillDraft.some((item) => item.id === skill.id)) {
+      setSaveError("You already have this skill on your profile.");
+      return;
+    }
+
+    setSkillDraft((current) => [
+      ...current,
+      {
+        ...skill,
+        proficiency_level: null,
+        is_open_to_teach: false
+      }
+    ]);
+
+    setNewSkillId("");
+  }
+
+  // Create a custom skill and add it to the profile draft.
   async function addSkill() {
     const name = newSkillName.trim();
 
     if (!name) {
-      setSaveError('Enter a skill name.');
+      setSaveError("Enter a skill name.");
       return;
     }
 
-    setSaveError('');
+    setSaveError("");
 
     try {
       const result = await request<{ skill: CatalogSkill }>(
-        '/users/skills/catalog',
+        "/users/skills/catalog",
         {
-          method: 'POST',
+          method: "POST",
           body: JSON.stringify({
             name,
-            category: newSkillCategory.trim() || 'General'
+            category: newSkillCategory.trim() || "General"
           })
         }
       );
 
       const skill = result.skill;
 
-      if (skillDraft.some(existing => existing.id === skill.id)) {
-        setSaveError('You already have this skill on your profile.');
+      if (skillDraft.some((existing) => existing.id === skill.id)) {
+        setSaveError("You already have this skill on your profile.");
         return;
       }
 
-      setSkillDraft(current => [
+      setSkillDraft((current) => [
         ...current,
         {
           ...skill,
@@ -260,28 +327,34 @@ export default function Profile() {
         }
       ]);
 
-      setCatalogSkills(current =>
-        current.some(existing => existing.id === skill.id)
+      setCatalog((current) =>
+        current.some((existing) => existing.id === skill.id)
           ? current
           : [...current, skill]
       );
 
-      setNewSkillName('');
-      setNewSkillCategory('General');
+      setNewSkillName("");
+      setNewSkillCategory("General");
     } catch (err) {
       setSaveError(
-        err instanceof Error ? err.message : 'Unable to add skill.'
+        err instanceof Error
+          ? err.message
+          : "Unable to add skill."
       );
     }
   }
 
-  if (loading) return <main role="status">Loading profile...</main>;
+  if (loading) {
+    return <main role="status">Loading profile...</main>;
+  }
 
   if (error || !profile) {
     return (
       <main className="page-container">
         <h1>Profile not found</h1>
-        <p role="alert">{error || "This user does not exist."}</p>
+        <p role="alert">
+          {error || "This user does not exist."}
+        </p>
         <Link to="/projects">Back to projects</Link>
       </main>
     );
@@ -290,194 +363,270 @@ export default function Profile() {
   return (
     <main className="page-container form-page">
       <section className="details-card">
-      <h1>{profile.username}</h1>
+        <h1>{profile.username}</h1>
 
-      {profile.avatar_url && (
-        <img src={profile.avatar_url} alt={`${profile.username}'s avatar`} width={120} height={120} />
-      )}
+        {profile.avatar_url && (
+          <img
+            src={profile.avatar_url}
+            alt={`${profile.username}'s avatar`}
+            width={120}
+            height={120}
+          />
+        )}
 
-      {saved && <p role="status">Profile saved.</p>}
+        {saved && <p role="status">Profile saved.</p>}
 
-      {!editing ? (
-        <>
-          <h2>Bio</h2>
-          <p>{profile.bio || "No bio yet."}</p>
+        {!editing ? (
+          <>
+            <h2>Bio</h2>
+            <p>{profile.bio || "No bio yet."}</p>
 
-          <h2>Skills</h2>
-          {skills.length === 0 ? (
-            <p>No skills listed yet.</p>
-          ) : (
-            <ul>
-              {skills.map((skill) => (
-                <li key={skill.id}>
-                  {skill.name}
-                  {skill.category && ` (${skill.category})`}
-                  {skill.proficiency_level && ` - ${skill.proficiency_level}`}
-                  {skill.is_open_to_teach && " - Open to teach"}
+            <h2>Skills</h2>
 
-                  {!isOwner && skill.is_open_to_teach && (
+            {!isOwner &&
+              skills.some((skill) => skill.is_open_to_teach) && (
+                <div>
+                  <label htmlFor="learningMessage">
+                    Message to potential teacher
+                  </label>
+
+                  <textarea
+                    id="learningMessage"
+                    maxLength={2000}
+                    value={requestMessage}
+                    onChange={(event) =>
+                      setRequestMessage(event.target.value)
+                    }
+                    placeholder="Explain what you would like to learn..."
+                  />
+
+                  {requestFeedback && (
+                    <p role="status">{requestFeedback}</p>
+                  )}
+                </div>
+              )}
+
+            {skills.length === 0 ? (
+              <p>No skills listed yet.</p>
+            ) : (
+              <ul>
+                {skills.map((skill) => (
+                  <li key={skill.id}>
+                    {skill.name}
+                    {skill.category && ` (${skill.category})`}
+                    {skill.proficiency_level &&
+                      ` - ${skill.proficiency_level}`}
+                    {skill.is_open_to_teach && " - Open to teach"}
+
+                    {!isOwner && skill.is_open_to_teach && (
+                      <button
+                        type="button"
+                        disabled={sendingSkill !== null}
+                        onClick={() => sendLearningRequest(skill.id)}
+                      >
+                        {sendingSkill === skill.id
+                          ? "Sending..."
+                          : "Request to Learn"}
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {isOwner && (
+              <p>
+                <button
+                  type="button"
+                  className="primary-button"
+                  onClick={startEditing}
+                >
+                  Edit profile
+                </button>{" "}
+
+                <Link to="/saved" className="text-link">
+                  Saved projects
+                </Link>
+              </p>
+            )}
+          </>
+        ) : (
+          <form onSubmit={handleSave}>
+            <div>
+              <label htmlFor="bio">Bio</label>
+
+              <textarea
+                id="bio"
+                rows={4}
+                maxLength={2000}
+                value={bio}
+                onChange={(e) => setBio(e.target.value)}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="avatarUrl">Avatar URL</label>
+
+              <input
+                id="avatarUrl"
+                type="url"
+                maxLength={512}
+                placeholder="https://..."
+                value={avatarUrl}
+                onChange={(e) => setAvatarUrl(e.target.value)}
+              />
+            </div>
+
+            <h2>Skills</h2>
+
+            <div className="add-skill-section">
+              <h3>Add a Skill</h3>
+
+              <label htmlFor="newSkillName">Skill Name</label>
+
+              <input
+                id="newSkillName"
+                type="text"
+                maxLength={50}
+                placeholder="Example: Python"
+                value={newSkillName}
+                onChange={(e) => setNewSkillName(e.target.value)}
+              />
+
+              <label htmlFor="newSkillCategory">Category</label>
+
+              <input
+                id="newSkillCategory"
+                type="text"
+                maxLength={50}
+                placeholder="Example: Programming"
+                value={newSkillCategory}
+                onChange={(e) => setNewSkillCategory(e.target.value)}
+              />
+
+              <button
+                type="button"
+                onClick={addSkill}
+                disabled={!newSkillName.trim() || saving}
+              >
+                Add Skill
+              </button>
+            </div>
+
+            {skillDraft.length === 0 ? (
+              <p>No skills listed.</p>
+            ) : (
+              <ul>
+                {skillDraft.map((skill) => (
+                  <li key={skill.id}>
+                    {skill.name}{" "}
+
+                    <label>
+                      Level{" "}
+
+                      <select
+                        value={skill.proficiency_level ?? ""}
+                        onChange={(e) =>
+                          updateSkill(skill.id, {
+                            proficiency_level: e.target.value || null
+                          })
+                        }
+                      >
+                        <option value="">Not set</option>
+
+                        {LEVELS.map((level) => (
+                          <option key={level} value={level}>
+                            {level}
+                          </option>
+                        ))}
+                      </select>
+                    </label>{" "}
+
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={skill.is_open_to_teach}
+                        onChange={(e) =>
+                          updateSkill(skill.id, {
+                            is_open_to_teach: e.target.checked
+                          })
+                        }
+                      />{" "}
+                      Open to teach
+                    </label>{" "}
+
                     <button
                       type="button"
-                      disabled={sendingSkill !== null}
-                      onClick={() => sendLearningRequest(skill.id)}
+                      onClick={() => removeSkill(skill.id)}
                     >
-                      {sendingSkill === skill.id ? 'Sending...' : 'Request to Learn'}
+                      Remove
                     </button>
-                  )}
+                  </li>
+                ))}
+              </ul>
+            )}
 
-                  {!isOwner && skills.some(skill => skill.is_open_to_teach) && (
-                    <div>
-                      <label htmlFor="learningMessage">
-                        Message to potential teacher
-                      </label>
-                      <textarea
-                        id="learningMessage"
-                        maxLength={2000}
-                        value={requestMessage}
-                        onChange={event => setRequestMessage(event.target.value)}
-                        placeholder="Explain what you would like to learn..."
-                      />
-                      {requestFeedback && (
-                        <p role="status">{requestFeedback}</p>
-                      )}
-                    </div>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
+            <div>
+              <label htmlFor="newSkill">Add a skill</label>
 
-          {isOwner && (
-            <p>
-              <button type="button" className="primary-button" onClick={startEditing}>
-                Edit profile
-              </button>{" "}
-              <Link to="/saved" className="text-link">Saved projects</Link>
-            </p>
-          )}
-        </>
-      ) : (
-        <form onSubmit={handleSave}>
-          <div>
-            <label htmlFor="bio">Bio</label>
-            <textarea id="bio" rows={4} maxLength={2000} value={bio} onChange={(e) => setBio(e.target.value)} />
-          </div>
+              {catalogError ? (
+                <p role="alert">{catalogError}</p>
+              ) : (
+                <>
+                  <select
+                    id="newSkill"
+                    value={newSkillId}
+                    onChange={(e) => setNewSkillId(e.target.value)}
+                  >
+                    <option value="">Choose a skill</option>
 
-          <div>
-            <label htmlFor="avatarUrl">Avatar URL</label>
-            <input
-              id="avatarUrl"
-              type="url"
-              maxLength={512}
-              placeholder="https://..."
-              value={avatarUrl}
-              onChange={(e) => setAvatarUrl(e.target.value)}
-            />
-          </div>
+                    {catalog
+                      .filter(
+                        (item) =>
+                          !skillDraft.some(
+                            (skill) => skill.id === item.id
+                          )
+                      )
+                      .map((item) => (
+                        <option key={item.id} value={item.id}>
+                          {item.name}
+                          {item.category
+                            ? ` (${item.category})`
+                            : ""}
+                        </option>
+                      ))}
+                  </select>{" "}
 
-          <h2>Skills</h2>
-          <div className="add-skill-section">
-            <h3>Add a Skill</h3>
-            
-            <label htmlFor="newSkillName">Skill Name</label>
-            <input
-              id="newSkillName"
-              type="text"
-              maxLength={50}
-              placeholder="Example: Python"
-              value={newSkillName}
-              onChange={e => setNewSkillName(e.target.value)}
-            />
+                  <button
+                    type="button"
+                    onClick={addExistingSkill}
+                    disabled={!newSkillId || saving}
+                  >
+                    Add
+                  </button>
+                </>
+              )}
+            </div>
 
-            <label htmlFor="newSkillCategory">Category</label>
-            <input
-              id="newSkillCategory"
-              type="text"
-              maxLength={50}
-              placeholder="Example: Programming"
-              value={newSkillCategory}
-              onChange={e => setNewSkillCategory(e.target.value)}
-            />
+            {saveError && <p role="alert">{saveError}</p>}
+
+            <button
+              type="submit"
+              className="primary-button"
+              disabled={saving}
+            >
+              {saving ? "Saving..." : "Save"}
+            </button>{" "}
 
             <button
               type="button"
-              onClick={addSkill}
-              disabled={!newSkillName.trim() || saving}
+              onClick={() => setEditing(false)}
+              disabled={saving}
             >
-              Add Skill
+              Cancel
             </button>
-          </div>
-          {skillDraft.length === 0 ? (
-            <p>No skills listed.</p>
-          ) : (
-            <ul>
-              {skillDraft.map((skill) => (
-                <li key={skill.id}>
-                  {skill.name}{" "}
-                  <label>
-                    Level{" "}
-                    <select
-                      value={skill.proficiency_level ?? ""}
-                      onChange={(e) => updateSkill(skill.id, { proficiency_level: e.target.value || null })}
-                    >
-                      <option value="">Not set</option>
-                      {LEVELS.map((level) => (
-                        <option key={level} value={level}>
-                          {level}
-                        </option>
-                      ))}
-                    </select>
-                  </label>{" "}
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={skill.is_open_to_teach}
-                      onChange={(e) => updateSkill(skill.id, { is_open_to_teach: e.target.checked })}
-                    />{" "}
-                    Open to teach
-                  </label>{" "}
-                  <button type="button" onClick={() => removeSkill(skill.id)}>
-                    Remove
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-
-          <div>
-            <label htmlFor="newSkill">Add a skill</label>
-            {catalogError ? (
-              <p role="alert">{catalogError}</p>
-            ) : (
-              <>
-                <select id="newSkill" value={newSkillId} onChange={(e) => setNewSkillId(e.target.value)}>
-                  <option value="">Choose a skill</option>
-                  {catalog
-                    .filter((item) => !skillDraft.some((skill) => skill.id === item.id))
-                    .map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.name}
-                        {item.category ? ` (${item.category})` : ""}
-                      </option>
-                    ))}
-                </select>{" "}
-                <button type="button" onClick={addSkill} disabled={!newSkillId}>
-                  Add
-                </button>
-              </>
-            )}
-          </div>
-
-          {saveError && <p role="alert">{saveError}</p>}
-
-          <button type="submit" className="primary-button" disabled={saving}>
-            {saving ? "Saving..." : "Save"}
-          </button>{" "}
-          <button type="button" onClick={() => setEditing(false)} disabled={saving}>
-            Cancel
-          </button>
-        </form>
-      )}
+          </form>
+        )}
       </section>
     </main>
   );
