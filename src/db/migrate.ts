@@ -18,6 +18,8 @@ async function main(): Promise<void> {
 
   const migrator = new Migrator({
     db,
+    // Render applied the pending-request migration before the catalog migration merged.
+    allowUnorderedMigrations: true,
     provider: new FileMigrationProvider({
       fs,
       path,
