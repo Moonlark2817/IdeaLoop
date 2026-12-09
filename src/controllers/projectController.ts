@@ -29,6 +29,9 @@ export function createProjectController(db: Kysely<Database>) {
     const offset = pagination(req.query.offset, 0, 2147483647);
     const filters = projectDiscovery(req.query);
     let query = db.selectFrom('projects').selectAll();
+    if (filters.userId !== undefined) {
+      query = query.where('user_id', '=', filters.userId);
+    }
     if (filters.q) {
       // Escape LIKE metacharacters so user text is a literal substring.
       const pattern = `%${filters.q.replace(/[\\%_]/g, character => `\\${character}`)}%`;

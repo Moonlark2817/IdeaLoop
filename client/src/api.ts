@@ -67,12 +67,14 @@ export interface ProjectDiscoveryOptions {
   q?: string;
   sort?: 'newest' | 'oldest';
   seekingCollaborators?: boolean;
+  userId?: number;
 }
-export function getProjects({offset = 0, q, sort, seekingCollaborators}: ProjectDiscoveryOptions = {}, signal?: AbortSignal) {
+export function getProjects({offset = 0, q, sort, seekingCollaborators, userId}: ProjectDiscoveryOptions = {}, signal?: AbortSignal) {
   const params = new URLSearchParams({limit: '20', offset: String(offset)});
   if (q?.trim()) params.set('q', q.trim());
   if (sort) params.set('sort', sort);
   if (seekingCollaborators !== undefined) params.set('seeking_collaborators', String(seekingCollaborators));
+  if (userId !== undefined) params.set('user_id', String(userId));
   return request<{projects: Project[]; pagination: {limit: number; offset: number; has_more: boolean}}>(`/projects?${params}`, {signal});
 }
 export const getProject = async (id: string, signal?: AbortSignal) => (await request<{project: Project}>(`/projects/${id}`, { signal })).project;
