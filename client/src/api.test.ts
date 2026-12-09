@@ -35,3 +35,42 @@ test('encodes discovery filters without treating user input as query parameters'
  expect(fetcher.mock.calls[0][1]?.signal).toBe(controller.signal);
  expect(response.pagination.has_more).toBe(false);
 });
+
+test('handles malformed successful API responses', async () => {
+  vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+    new Response('Invalid JSON', { status: 200 })
+  );
+
+  await expect(request('/projects')).rejects.toMatchObject({
+    status: 200,
+    message: 'IdeaLoop returned an invalid response. Please try again.'
+  });
+});
+
+test('handles non-string server error messages', async () => {
+  vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+    new Response(
+      JSON.stringify({ error: { message: { invalid: true } } }),
+      { status: 500 }
+    )
+  );
+
+  await expect(request('/projects')).rejects.toMatchObject({
+    status: 500,
+    message: 'Request failed (500). Please try again.'
+  });
+});
+
+test('handles whitespace-only server error messages', async () => {
+  vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+    new Response(
+      JSON.stringify({ error: { message: '   ' } }),
+      { status: 400 }
+    )
+  );
+
+  await expect(request('/projects')).rejects.toMatchObject({
+    status: 400,
+    message: 'Request failed (400). Please try again.'
+  });
+});

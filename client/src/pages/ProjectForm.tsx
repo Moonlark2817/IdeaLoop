@@ -1,4 +1,3 @@
-
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
@@ -32,6 +31,7 @@ export default function ProjectForm() {
 
   const [loading, setLoading] = useState(editing);
   const [saving, setSaving] = useState(false);
+  const [createdProjectId, setCreatedProjectId] = useState<string | null>(null);
   const [error, setError] = useState("");
 
   const [availableTags, setAvailableTags] = useState<ProjectTag[]>([]);
@@ -163,6 +163,16 @@ export default function ProjectForm() {
 
     setError("");
 
+    if (selectedTagIds.length > 100) {
+      setError("You can select at most 100 project tags.");
+      return;
+    }
+
+    if (selectedSkillIds.length > 100) {
+      setError("You can select at most 100 project skills.");
+      return;
+    }
+
     const title = form.title.trim();
     const description = form.description.trim();
     const projectUrl = (form.project_url ?? "").trim();
@@ -194,27 +204,36 @@ export default function ProjectForm() {
         is_seeking_collaborators: form.is_seeking_collaborators
       };
 
+      let projectId: string;
+
       if (editing && id) {
         const updated = await updateProject(id, projectData);
-
-        await saveProjectTags(
-          String(updated.id),
-          selectedTagIds,
-          selectedSkillIds
-        );
-
-        navigate(`/projects/${updated.id}`);
+        projectId = String(updated.id);
+      } else if (createdProjectId) {
+        await updateProject(createdProjectId, projectData);
+        projectId = createdProjectId;
       } else {
         const created = await createProject(projectData);
+        projectId = String(created.id);
+        setCreatedProjectId(projectId);
+      }
 
+      try {
         await saveProjectTags(
-          String(created.id),
+          projectId,
           selectedTagIds,
           selectedSkillIds
         );
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : "Please try again.";
 
-        navigate(`/projects/${created.id}`);
+        throw new Error(
+          `Your project was saved, but its tags and skills could not be saved. Retry to update the existing project. ${message}`
+        );
       }
+
+      navigate(`/projects/${projectId}`);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Unable to save project."
@@ -225,7 +244,11 @@ export default function ProjectForm() {
   }
 
   if (loading) {
-    return <main className="page-container"><p role="status">Loading project...</p></main>;
+    return (
+      <main className="page-container">
+        <p role="status">Loading project...</p>
+      </main>
+    );
   }
 
   if (!canEdit) {
@@ -290,6 +313,7 @@ export default function ProjectForm() {
               rows={7}
               required
             />
+
             <span className="character-count">
               {form.description.length} characters
             </span>
@@ -405,9 +429,11 @@ export default function ProjectForm() {
             >
               {saving
                 ? "Saving..."
-                : editing
-                  ? "Save Changes"
-                  : "Create Project"}
+                : createdProjectId
+                  ? "Retry Saving Project"
+                  : editing
+                    ? "Save Changes"
+                    : "Create Project"}
             </button>
 
             <Link to="/projects" className="secondary-button">

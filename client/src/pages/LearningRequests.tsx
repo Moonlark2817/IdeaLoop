@@ -19,6 +19,7 @@ export default function LearningRequests() {
   const [outgoing, setOutgoing] = useState<LearningRequest[]>([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [updatingId, setUpdatingId] = useState<number | null>(null);
 
   async function loadRequests() {
     setLoading(true);
@@ -33,7 +34,9 @@ export default function LearningRequests() {
       setIncoming(received.requests);
       setOutgoing(sent.requests);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load requests.');
+      setError(
+        err instanceof Error ? err.message : 'Unable to load requests.'
+      );
     } finally {
       setLoading(false);
     }
@@ -43,15 +46,30 @@ export default function LearningRequests() {
     id: number,
     status: 'accepted' | 'declined'
   ) {
+    if (updatingId !== null || loading) return;
+
+    setUpdatingId(id);
+    setError('');
+
     try {
       await request(`/learning-requests/${id}`, {
         method: 'PATCH',
         body: JSON.stringify({ status }),
       });
 
+      setIncoming(current =>
+        current.map(item =>
+          item.id === id ? { ...item, status } : item
+        )
+      );
+
       await loadRequests();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to update request.');
+      setError(
+        err instanceof Error ? err.message : 'Unable to update request.'
+      );
+    } finally {
+      setUpdatingId(null);
     }
   }
 
@@ -60,15 +78,26 @@ export default function LearningRequests() {
   }, []);
 
   if (loading) {
-    return <main className="page-container">Loading requests...</main>;
+    return (
+      <main className="page-container" role="status">
+        Loading requests...
+      </main>
+    );
   }
 
   return (
     <main className="page-container">
       <h1>Learning Requests</h1>
-      <p>Manage requests from people interested in learning your skills.</p>
 
-      {error && <p role="alert" className="error-message">{error}</p>}
+      <p>
+        Manage requests from people interested in learning your skills.
+      </p>
+
+      {error && (
+        <p role="alert" className="error-message">
+          {error}
+        </p>
+      )}
 
       <section>
         <h2>Incoming Requests</h2>
@@ -89,6 +118,7 @@ export default function LearningRequests() {
                 <div className="details-actions">
                   <button
                     className="primary-button"
+                    disabled={updatingId !== null}
                     onClick={() => updateRequest(item.id, 'accepted')}
                   >
                     Accept
@@ -96,10 +126,15 @@ export default function LearningRequests() {
 
                   <button
                     className="danger-button"
+                    disabled={updatingId !== null}
                     onClick={() => updateRequest(item.id, 'declined')}
                   >
                     Decline
                   </button>
+
+                  {updatingId === item.id && (
+                    <p role="status">Updating request...</p>
+                  )}
                 </div>
               )}
             </article>

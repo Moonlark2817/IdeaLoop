@@ -7,7 +7,32 @@ export default function AuthForm({registration = false}: {registration?: boolean
   const [error, setError] = useState(''); const [busy, setBusy] = useState(false);
   const auth = useAuth(); const navigate = useNavigate(); const location = useLocation();
   async function submit(event: FormEvent) {
-    event.preventDefault(); if (busy) return; setBusy(true); setError('');
+    event.preventDefault();
+
+    if (busy) return;
+
+    setError('');
+
+    if (registration && !/^[a-zA-Z0-9_]{3,50}$/.test(username.trim())) {
+      setError('Username must contain 3–50 letters, numbers, or underscores.');
+      return;
+    }
+
+    if (
+      email.trim().length > 255 ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
+    ) {
+      setError('Please enter a valid email address of at most 255 characters.');
+      return;
+    }
+
+    if (password.length < 12 || password.length > 128) {
+      setError('Password must contain 12–128 characters.');
+      return;
+    }
+
+    setBusy(true);
+
     try { const result = registration ? await register(username.trim(), email.trim(), password) : await login(email.trim(), password); auth.accept(result.user, result.token);
       const from = location.state?.from; navigate(typeof from === 'string' && from.startsWith('/') && !from.startsWith('//') ? from : '/projects', {replace: true});
     } catch (err) { setError((err as Error).message); } finally {setBusy(false);}

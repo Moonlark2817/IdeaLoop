@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
-import { request, tokenKey } from "../api";
+import { request, tokenKey, safeUrl } from "../api";
 import { useAuth } from "../auth";
 import type { User } from "../types";
 
@@ -126,8 +126,23 @@ export default function Profile() {
 
   async function handleSave(event: FormEvent) {
     event.preventDefault();
-    if (!profile) return;
+
+    if (!profile || saving || !isOwner) return;
+
     setSaveError("");
+
+    if (bio.trim().length > 2000) {
+      setSaveError("Your bio cannot exceed 2000 characters.");
+      return;
+    }
+
+    if (avatarUrl.trim() && !safeUrl(avatarUrl.trim())) {
+      setSaveError(
+        "Use an HTTP(S) avatar URL without credentials, at most 512 characters."
+      );
+      return;
+    }
+
     setSaving(true);
 
     try {
@@ -168,10 +183,23 @@ export default function Profile() {
   }
 
   async function sendLearningRequest(skillId: number) {
-    if (!profile || sendingSkill !== null) return;
-    
-    setSendingSkill(skillId);
+    if (!profile || sendingSkill !== null || isOwner) return;
+
     setRequestFeedback('');
+
+    if (!auth.user) {
+      setRequestFeedback('Please sign in to send a learning request.');
+      return;
+    }
+
+    if (requestMessage.trim().length > 2000) {
+      setRequestFeedback(
+        'Your message cannot exceed 2000 characters.'
+      );
+      return;
+    }
+
+    setSendingSkill(skillId);
 
     try {
       await request('/learning-requests', {
@@ -179,7 +207,7 @@ export default function Profile() {
         body: JSON.stringify({
           creator_id: profile.id,
           skill_id: skillId,
-          message: requestMessage
+          message: requestMessage.trim()
         })
       });
 
