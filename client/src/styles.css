@@ -407,17 +407,19 @@ blockquote { margin: 8px 0; padding: 8px 12px; border-left: 4px solid var(--mat)
 }
 
 .community-search {
-  margin: 28px 0;
-  padding: 24px;
-  background: #ffffff;
-  border: 1px solid #e7e9ee;
-  border-radius: 13px;
+  margin: 24px 0 32px;
+  padding: 22px;
+  background: var(--paper);
+  border: 2px solid var(--line);
+  border-radius: 0;
+  box-shadow: var(--shadow);
 }
 
 .community-search label {
   display: block;
-  margin-bottom: 9px;
+  margin-bottom: 6px;
   font-weight: 700;
+  color: var(--ink);
 }
 
 .community-search input {
@@ -427,18 +429,19 @@ blockquote { margin: 8px 0; padding: 8px 12px; border-left: 4px solid var(--mat)
 .community-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 22px;
+  gap: 28px;
 }
 
 .community-card {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: 24px;
-  background: #ffffff;
-  border: 1px solid #e7e9ee;
-  border-radius: 13px;
-  box-shadow: 0 5px 20px rgba(30, 40, 60, 0.04);
+  padding: 22px 24px;
+  background: var(--paper);
+  border: 2px solid var(--line);
+  border-radius: 0;
+  box-shadow: var(--shadow);
+  overflow-wrap: anywhere;
 }
 
 .community-card-header {
@@ -451,38 +454,43 @@ blockquote { margin: 8px 0; padding: 8px 12px; border-left: 4px solid var(--mat)
   width: 58px;
   height: 58px;
   flex-shrink: 0;
-  border-radius: 50%;
+  border: 2px solid var(--line);
+  border-radius: 0;
   object-fit: cover;
-  background: #e8f1f5;
+  background: var(--mat-pale);
+  box-shadow: var(--shadow-small);
 }
 
 .community-avatar-placeholder {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #286f91;
-  font-family: "Outfit", sans-serif;
+  color: var(--paper);
+  background: var(--mat);
+  font-family: "Bricolage Grotesque", sans-serif;
   font-size: 25px;
   font-weight: 800;
 }
 
 .community-card h2 {
   margin: 0 0 5px;
-  font-size: 21px;
+  font-size: 1.375rem;
   overflow-wrap: anywhere;
 }
 
 .community-member-label {
-  color: #8a919d;
-  font-size: 12px;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 
 .community-bio {
+  flex: 1;
   min-height: 55px;
   margin: 22px 0;
-  color: #626b79;
-  font-size: 14px;
-  line-height: 1.7;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+  line-height: 1.6;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -490,21 +498,27 @@ blockquote { margin: 8px 0; padding: 8px 12px; border-left: 4px solid var(--mat)
 .community-card-footer {
   display: flex;
   justify-content: flex-end;
+  align-items: center;
   margin-top: auto;
-  padding-top: 16px;
-  border-top: 1px solid #edf0f3;
+  padding-top: 14px;
+  border-top: 2px dashed var(--line);
+}
+
+.community-card-footer .text-link {
+  color: var(--mat);
+  font-weight: 700;
 }
 
 .community-load-more {
   display: flex;
   justify-content: center;
-  margin-top: 30px;
+  margin-top: 28px;
 }
 
 .community-count {
   margin-top: 25px;
-  color: #8a919d;
-  font-size: 13px;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
   text-align: center;
 }
 
