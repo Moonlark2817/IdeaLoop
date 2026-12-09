@@ -1,4 +1,3 @@
-
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import { request, tokenKey, safeUrl } from "../api";
@@ -384,6 +383,29 @@ export default function Profile() {
 
             <h2>Skills</h2>
 
+            {!isOwner &&
+              skills.some((skill) => skill.is_open_to_teach) && (
+                <div>
+                  <label htmlFor="learningMessage">
+                    Message to potential teacher
+                  </label>
+
+                  <textarea
+                    id="learningMessage"
+                    maxLength={2000}
+                    value={requestMessage}
+                    onChange={(event) =>
+                      setRequestMessage(event.target.value)
+                    }
+                    placeholder="Explain what you would like to learn..."
+                  />
+
+                  {requestFeedback && (
+                    <p role="status">{requestFeedback}</p>
+                  )}
+                </div>
+              )}
+
             {skills.length === 0 ? (
               <p>No skills listed yet.</p>
             ) : (
@@ -407,29 +429,6 @@ export default function Profile() {
                           : "Request to Learn"}
                       </button>
                     )}
-
-                    {!isOwner &&
-                      skills.some((skill) => skill.is_open_to_teach) && (
-                        <div>
-                          <label htmlFor="learningMessage">
-                            Message to potential teacher
-                          </label>
-
-                          <textarea
-                            id="learningMessage"
-                            maxLength={2000}
-                            value={requestMessage}
-                            onChange={(event) =>
-                              setRequestMessage(event.target.value)
-                            }
-                            placeholder="Explain what you would like to learn..."
-                          />
-
-                          {requestFeedback && (
-                            <p role="status">{requestFeedback}</p>
-                          )}
-                        </div>
-                      )}
                   </li>
                 ))}
               </ul>
