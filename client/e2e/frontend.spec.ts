@@ -19,7 +19,7 @@ const projectCard = page.locator('.project-card').filter({
 await expect(projectCard).toBeVisible();
 
 // Open the project from the community feed.
-await projectCard.getByRole('link', { name: /View Project/ }).click();
+await projectCard.getByRole('link', { name: /View project:/i }).click();
 
 // Verify that the correct project details page opens.
 await expect(page).toHaveURL(projectUrl);

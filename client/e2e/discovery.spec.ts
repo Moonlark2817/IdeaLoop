@@ -47,7 +47,7 @@ test('public discovery searches the real API, sorts, filters, paginates, and res
   await expect(page.locator('.project-card')).toHaveCount(11);
   await expect(page.getByRole('button', {name: 'Next', exact: true})).toBeDisabled();
 
-  await page.locator('.project-card').first().getByRole('link', {name: /View Project/}).click();
+  await page.locator('.project-card').first().getByRole('link', {name: /View project:/i}).click();
   await expect(page).toHaveURL(new RegExp(`/projects/${projects[0].id}$`));
   await expect(page.getByRole('heading', {name: projects[0].title, exact: true})).toBeVisible();
   await page.goBack();
